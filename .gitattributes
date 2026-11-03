@@ -1,0 +1,27 @@
+# Line endings.
+#
+# Git on Windows defaults to converting LF to CRLF in the working copy, which it
+# announced loudly for all 140 files at the first `git add`. Two reasons not to
+# let it:
+#
+#   - tools/*.sh and tools/*.py are run on Linux (run_tests.sh, the CI-ish
+#     scripts). A shell script with CRLF endings fails there with "bad
+#     interpreter: /bin/bash^M", which reads like a missing shell rather than a
+#     line-ending problem and wastes an hour the first time.
+#
+#   - mixed endings make diffs useless. A file whose endings changed shows as
+#     entirely rewritten, which defeats the reason this repository was created:
+#     being able to see what actually changed between two firmware versions.
+#
+# So: normalise to LF everywhere in the repository. Windows editors, VS Code and
+# PlatformIO all handle LF files without complaint.
+* text=auto eol=lf
+
+# Binary -- never touch these.
+*.png   binary
+*.jpg   binary
+*.woff  binary
+*.woff2 binary
+*.stl   binary
+*.zip   binary
+*.bin   binary
