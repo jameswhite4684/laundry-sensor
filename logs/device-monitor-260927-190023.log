@@ -1,4 +1,0 @@
-[power] rms 3.3401 thr 9.0735 floor 2.2791 state idle quiet 0s
-19:00:23.647 > [wake] #6 fw 1.4.2 mode 1 dryer thr 9.116 quiet 180s ntfy
-19:00:23.707 > [power] sleeping 900s (wake #6, virtual t=21s, wire=1, build 18:59:49)
-19:00:23.708 > [power] ext1 armed

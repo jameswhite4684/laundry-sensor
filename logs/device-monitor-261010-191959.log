@@ -1,4 +1,0 @@
-19:20:00.214 > [power] rms 0.9010 thr 0.5821 floor 0.1455 state starting quiet 0s
-19:20:00.215 > [wake] #15 motion src66 (m14/t0) fw 1.9.1 mode 1 washer thr 0.582 quiet 360s ntfy
-19:20:00.305 > [power] sleeping 15s (wake #15, virtual t=137s, wire=1, build 19:14:12)
-19:20:00.306 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

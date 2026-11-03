@@ -1,5 +1,0 @@
-19:33:09.140 > [power] wifi up in 1193ms, rssi -58 dBm, bssid E4:C3:2A:E5:A7:FA ch 1
-19:33:09.142 > [mqtt] discovery skipped -- broker not connected
-19:33:09.143 > [power] battery 65% (3.91V)
-19:33:09.182 > [power] sleeping 900s (wake #1, virtual t=0s, wire=1, build 19:14:12)
-19:33:09.183 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

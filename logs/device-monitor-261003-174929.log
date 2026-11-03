@@ -1,4 +1,0 @@
-17:49:30.432 > [power] rms 1.0180 thr 1.3757 floor 0.3507 state idle quiet 0s
-17:49:30.432 > [wake] #8 motion fw 1.7.3 mode 1 dryer thr 1.403 quiet 180s ntfy
-17:49:30.523 > [power] sleeping 900s (wake #8, virtual t=154s, wire=1, build 17:46:11)
-17:49:30.526 > [power] ex

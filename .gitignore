@@ -76,3 +76,13 @@ __pycache__/
 # Source archives from tools/snapshot.ps1 -- build artefacts, not history.
 # Delete once git is in use.
 snapshots/
+
+# Printer G-code from the Anet E10. Machine-generated, megabytes of it, and
+# nothing to do with drumwise -- it was 2.2M of the 2.28M lines in the first
+# commit. Kept on disk, out of history.
+anet_e10_archive/
+
+# Serial capture from `pio ... -t monitor`. Append-only machine output that
+# changes on every flash; committing it would bury real source diffs. The files
+# stay on disk and are still readable -- they are just not history.
+logs/

@@ -1,7 +1,0 @@
-12:58:47.050 > [power] rms 6.9848 thr 27.9394 floor 6.9848 state settling quiet 0s
-12:58:48.992 > [power] wifi up in 1942ms, rssi -75 dBm
-12:58:48.993 > [mqtt] connecting... failed rc=-2
-12:58:51.997 > [mqtt] discovery published
-12:58:51.997 > [power] battery 103% (4.20V)
-12:58:52.007 > [power] INT still asserted after clear -- timer-only sleep, 120s
-12:58:52.008 > [power] sleeping 120s (wake #1, virtual t=0s, clk=6s, wire=1, build 12:34:43)

@@ -1,7 +1,0 @@
-19:39:30.219 > [accel] NOT CONVERTING: status=00 ctrl1=47 ctrl2=00 ctrl4=18 ctrl5=00 fifo=80 who=33
-19:39:30.223 > [accel] DEAD after reboot (bus stuck=0) -- this wake cannot detect anything
-19:39:30.422 > [power] WARNING: no plausible accel reading before burst [c1=47 c2=00 c4=18 st00 xl00 xh00 yl00 yh00 zlC0 zhFF]
-19:39:31.173 > [power] rms 0.0000 thr 0.0800 floor 0.0000 state idle quiet 0s
-19:39:31.173 > [wake] #2 motion src6A (m1/t0) fw 1.9.2 mode 1 dryer thr 0.080 quiet 180s ntfy
-19:39:31.264 > [power] sleeping 900s (wake #2, virtual t=87s, wire=1, build 19:37:48)
-19:39:31.267 > [power] ext1 armed on GPIO1, wake on HIGH (pin read
