@@ -1,0 +1,98 @@
+19:38:41.040 > E (277) esp_core_dump_flash: No core dump partition found!
+19:38:41.040 > E (278) esp_core_dump_flash: No core dump partition found!
+19:38:41.357 > 
+19:38:41.357 > === Laundry Sensor 1.11.0 ===
+19:38:41.358 > ---- retained log from previous wakes ----
+19:38:41.358 > === Laundry Sensor 1.11.0 ===
+19:38:41.358 > [cfg] settings loaded, configured=yes
+19:38:41.358 > [cfg] device id f64a80
+19:38:41.358 > [prov] attestation: ok
+19:38:41.358 > 
+19:38:41.358 >   ---- PRINT THIS ON THE UNIT LABEL ----
+19:38:41.358 >    Setup network : drumwise-setup-f64a80
+19:38:41.358 >    Setup password: 4sfn2zv8qcd28wr7
+19:38:41.358 >   --------------------------------------
+19:38:41.360 > 
+19:38:41.360 > [accel] LIS3DH ready, +/-4g @ 50Hz
+19:38:41.360 > [thermal] channel ok, -18 counts (relative, not degrees)  [cfg=C0 ctrl4=98 hi=19]
+19:38:41.360 > [power] fuel gauge ready
+19:38:41.360 > [cfg] power mode 1 (battery, deep sleep)
+19:38:41.360 > [cfg] dryer preset
+19:38:41.360 > [alert] delivery: ntfy
+19:38:41.360 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+19:38:41.360 > [health] restored baselines, 25 cycles learned
+19:38:41.360 > [health] enabled, 1024-sample bursts at 1344 Hz
+19:38:41.360 > [power] motion wake active on GPIO1 (INT wire detected)
+19:38:41.360 > [power] expect roughly 2-3 years on a 2000mAh pack
+19:38:41.360 > [power] cold start, RTC state initialised
+19:38:41.360 > [power] wake #1 (power-on)
+19:38:41.360 > [burst] 0 x=0.2354 y=7.1589 z=6.3351 mag=9.5623 ok
+19:38:41.360 > [burst] 0 x=0.2354 y=7.1589 z=6.3351 mag=9.5623 dev=0.0000
+19:38:41.360 > [burst] 1 x=0.2354 y=7.1785 z=6.1978 mag=9.4868 ok
+19:38:41.360 > [burst] 1 x=0.2354 y=7.1785 z=6.1978 mag=9.4868 dev=-0.0754
+19:38:41.361 > [burst] 2 x=0.2550 y=7.1981 z=6.1586 mag=9.4766 ok
+19:38:41.361 > [burst] 2 x=0.2550 y=7.1981 z=6.1586 mag=9.4766 dev=-0.0854
+19:38:41.361 > [burst] 3 x=0.3138 y=7.1392 z=6.0409 mag=9.3573 ok
+19:38:41.361 > [burst] 3 x=0.3138 y=7.1392 z=6.0409 mag=9.3573 dev=-0.2043
+19:38:41.361 > [burst] 4 x=0.3530 y=7.1000 z=6.0017 mag=9.3035 ok
+19:38:41.361 > [burst] 4 x=0.3530 y=7.1000 z=6.0017 mag=9.3035 dev=-0.2576
+19:38:41.361 > [burst] 5 x=0.3138 y=7.1392 z=5.9428 mag=9.2943 ok
+19:38:41.361 > [burst] 5 x=0.3138 y=7.1392 z=5.9428 mag=9.2943 dev=-0.2662
+19:38:41.361 > [burst] 6 x=0.2550 y=7.1589 z=5.9428 mag=9.3076 ok
+19:38:41.361 > [burst] 6 x=0.2550 y=7.1589 z=5.9428 mag=9.3076 dev=-0.2524
+19:38:41.363 > [burst] 7 x=0.2550 y=7.1589 z=5.9232 mag=9.2951 ok
+19:38:41.363 > [burst] 7 x=0.2550 y=7.1589 z=5.9232 mag=9.2951 dev=-0.2644
+19:38:41.363 > === Laundry Sensor 1.11.0 ===
+19:38:41.363 > ---- end of retained log ----
+19:38:41.363 > 
+19:38:41.364 > [cfg] settings loaded, configured=yes
+19:38:41.365 > [cfg] device id f64a80
+19:38:41.365 > [log] 5120 records capacity, 25 written so far
+19:38:41.369 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+19:38:41.369 > [prov] attestation: ok
+19:38:41.370 > 
+19:38:41.370 >   ---- PRINT THIS ON THE UNIT LABEL ----
+19:38:41.370 >    Setup network : drumwise-setup-f64a80
+19:38:41.370 >    Setup password: 4sfn2zv8qcd28wr7
+19:38:41.370 >   --------------------------------------
+19:38:41.370 > 
+19:38:41.387 > [accel] LIS3DH ready, +/-4g @ 50Hz
+19:38:41.523 > [thermal] channel ok, -30 counts (relative, not degrees)  [cfg=C0 ctrl4=98 hi=30]
+19:38:41.523 > E (791) i2c.master: I2C transaction unexpected nack detected
+19:38:41.524 > E (791) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+19:38:41.531 > E (792) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+19:38:41.541 > [   493][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+19:38:41.553 > [power] fuel gauge ready
+19:38:41.554 > [cfg] power mode 1 (battery, deep sleep)
+19:38:41.554 > [cfg] dryer preset
+19:38:41.554 > [alert] delivery: ntfy
+19:38:41.554 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+19:38:41.554 > [health] restored baselines, 25 cycles learned
+19:38:41.554 > [health] enabled, 1024-sample bursts at 1344 Hz
+19:38:41.613 > [power] motion wake active on GPIO1 (INT wire detected)
+19:38:41.614 > [power] expect roughly 2-3 years on a 2000mAh pack
+19:38:41.614 > [power] cold start, RTC state initialised
+19:38:41.614 > [power] wake #1 (power-on)
+19:38:41.662 > [burst] 0 x=1.5691 y=1.4318 z=9.7870 mag=10.0149 ok
+19:38:41.663 > [burst] 0 x=1.5691 y=1.4318 z=9.7870 mag=10.0149 dev=0.0000
+19:38:41.682 > [burst] 1 x=1.5887 y=1.4318 z=9.6694 mag=9.9030 ok
+19:38:41.682 > [burst] 1 x=1.5887 y=1.4318 z=9.6694 mag=9.9030 dev=-0.1116
+19:38:41.703 > [burst] 2 x=1.6279 y=1.5102 z=9.6105 mag=9.8637 ok
+19:38:41.704 > [burst] 2 x=1.6279 y=1.5102 z=9.6105 mag=9.8637 dev=-0.1506
+19:38:41.723 > [burst] 3 x=1.6083 y=1.4906 z=9.5713 mag=9.8193 ok
+19:38:41.723 > [burst] 3 x=1.6083 y=1.4906 z=9.5713 mag=9.8193 dev=-0.1947
+19:38:41.743 > [burst] 4 x=1.6083 y=1.4514 z=9.5713 mag=9.8134 ok
+19:38:41.743 > [burst] 4 x=1.6083 y=1.4514 z=9.5713 mag=9.8134 dev=-0.2002
+19:38:41.761 > [burst] 5 x=1.6083 y=1.4318 z=9.5517 mag=9.7914 ok
+19:38:41.763 > [burst] 5 x=1.6083 y=1.4318 z=9.5517 mag=9.7914 dev=-0.2217
+19:38:41.782 > [burst] 6 x=1.6083 y=1.4514 z=9.5321 mag=9.7751 ok
+19:38:41.783 > [burst] 6 x=1.6083 y=1.4514 z=9.5321 mag=9.7751 dev=-0.2375
+19:38:41.802 > [burst] 7 x=1.5887 y=1.4514 z=9.5321 mag=9.7719 ok
+19:38:41.803 > [burst] 7 x=1.5887 y=1.4514 z=9.5321 mag=9.7719 dev=-0.2402
+19:38:42.412 > [power] rms 0.2307 thr 0.9227 floor 0.2307 state settling quiet 0s
+19:38:42.414 > [wake] #1 power-on src66 (m0/t0) fw 1.11.0 mode 1 dryer thr 0.923 quiet 180s ntfy
+19:38:43.659 > [power] wifi up in 1244ms, rssi -81 dBm, bssid 3C:6A:D2:32:B2:5A ch 6
+19:38:43.660 > [mqtt] discovery skipped -- broker not connected
+19:38:43.662 > [power] battery 38% (3.79V)
+19:38:43.700 > [power] sleeping 900s (wake #1, virtual t=0s, wire=1, build 19:08:31)
+19:38:43.701 > [power] ext1 armed on GPIO1, wa

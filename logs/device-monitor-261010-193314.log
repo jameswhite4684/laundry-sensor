@@ -1,0 +1,4 @@
+19:33:14.919 > [power] rms 0.0000 thr 0.0800 floor 0.0000 state settling quiet 0s
+19:33:14.919 > [wake] #2 motion src65 (m1/t0) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:33:15.010 > [power] sleeping 900s (wake #2, virtual t=6s, wire=1, build 19:14:12)
+19:33:15.010 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

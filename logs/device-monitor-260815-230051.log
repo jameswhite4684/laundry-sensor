@@ -1,0 +1,4 @@
+failed rc=-2
+[mqtt] discovery published
+[power] battery 108% (4.12V)
+[power] sleeping 120s (wake #1, virtual t=0s)

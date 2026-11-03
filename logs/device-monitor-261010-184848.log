@@ -1,0 +1,97 @@
+18:48:48.906 > E (277) esp_core_dump_flash: No core dump partition found!
+18:48:48.906 > E (277) esp_core_dump_flash: No core dump partition found!
+18:48:49.223 > 
+18:48:49.223 > === Laundry Sensor 1.8.2 ===
+18:48:49.223 > ---- retained log from previous wakes ----
+18:48:49.223 > n src69 (m9027/t611) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.223 > [wake] #9640 motion src69 (m9028/t611) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.223 > [wake] #9641 motion src66 (m9029/t611) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.224 > [wake] #9642 motion src69 (m9030/t611) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.224 > [wake] #9643 motion src6A (m9031/t611) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.224 > [wake] #9644 motion src65 (m9032/t611) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.227 > [wake] #9645 motion src65 (m9033/t611) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.227 > [wake] #9646 motion src65 (m9034/t611) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.227 > === Laundry Sensor 1.8.1 ===
+18:48:49.227 > [cfg] settings loaded, configured=yes
+18:48:49.227 > [cfg] device id f64a80
+18:48:49.227 > [prov] attestation: ok
+18:48:49.227 > 
+18:48:49.227 >   ---- PRINT THIS ON THE UNIT LABEL ----
+18:48:49.227 >    Setup network : drumwise-setup-f64a80
+18:48:49.227 >    Setup password: 4sfn2zv8qcd28wr7
+18:48:49.227 >   --------------------------------------
+18:48:49.227 > 
+18:48:49.227 > [accel] LIS3DH ready, +/-4g @ 50Hz
+18:48:49.227 > [thermal] channel ok, 1 counts (relative, not degrees)  [cfg=C0 ctrl4=98 hi=-1]
+18:48:49.227 > [power] fuel gauge ready
+18:48:49.227 > [cfg] power mode 1 (battery, deep sleep)
+18:48:49.227 > [cfg] dryer preset
+18:48:49.227 > [alert] delivery: ntfy
+18:48:49.227 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+18:48:49.228 > [health] restored baselines, 21 cycles learned
+18:48:49.228 > [health] enabled, 1024-sample bursts at 1344 Hz
+18:48:49.228 > [power] motion wake active on GPIO1 (INT wire detected)
+18:48:49.228 > [power] expect roughly 2-3 years on a 2000mAh pack
+18:48:49.228 > [power] cold start, RTC state initialised
+18:48:49.228 > [power] wake #1 (power-on)
+18:48:49.228 > [power] WARNING: no plausible accel reading before burst
+18:48:49.229 > [power] rms 0.0000 thr 0.0800 floor 0.0000 state settling quiet 0s
+18:48:49.229 > [wake] #1 power-on src65 (m0/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.229 > [power] wifi up in 1693ms, rssi -77 dBm, bssid 3C:6A:D2:32:B2:5A ch 6
+18:48:49.229 > [mqtt] discovery skipped -- broker not connected
+18:48:49.230 > [power] battery 61% (3.87V)
+18:48:49.230 > [wake] #2 motion src65 (m1/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.230 > [wake] #3 motion src65 (m2/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.230 > [wake] #4 motion src66 (m3/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.231 > [wake] #5 motion src66 (m4/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.231 > [wake] #6 motion src66 (m5/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.231 > [wake] #7 motion src66 (m6/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.232 > [wake] #8 motion src66 (m7/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.232 > [wake] #9 motion src65 (m8/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.232 > [wake] #10 motion src6A (m9/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.232 > [wake] #11 motion src65 (m10/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.233 > [wake] #12 motion src65 (m11/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.233 > [wake] #13 motion src66 (m12/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.233 > [wake] #14 motion src6A (m13/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.234 > [wake] #15 motion src69 (m14/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.234 > [wake] #16 motion src65 (m15/t0) fw 1.8.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:49.234 > === Laundry Sensor 1.8.2 ===
+18:48:49.234 > ---- end of retained log ----
+18:48:49.234 > 
+18:48:49.236 > [cfg] settings loaded, configured=yes
+18:48:49.236 > [cfg] device id f64a80
+18:48:49.237 > [log] 5120 records capacity, 21 written so far
+18:48:49.241 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+18:48:49.241 > [prov] attestation: ok
+18:48:49.246 > [prov] version floor raised to 1008002
+18:48:49.247 > 
+18:48:49.247 >   ---- PRINT THIS ON THE UNIT LABEL ----
+18:48:49.247 >    Setup network : drumwise-setup-f64a80
+18:48:49.247 >    Setup password: 4sfn2zv8qcd28wr7
+18:48:49.247 >   --------------------------------------
+18:48:49.247 > 
+18:48:49.264 > [accel] LIS3DH ready, +/-4g @ 50Hz
+18:48:49.399 > [thermal] channel ok, 1 counts (relative, not degrees)  [cfg=C0 ctrl4=98 hi=-1]
+18:48:49.400 > E (807) i2c.master: I2C transaction unexpected nack detected
+18:48:49.401 > E (807) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+18:48:49.408 > E (808) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+18:48:49.417 > [   504][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+18:48:49.430 > [power] fuel gauge ready
+18:48:49.430 > [cfg] power mode 1 (battery, deep sleep)
+18:48:49.430 > [cfg] dryer preset
+18:48:49.430 > [alert] delivery: ntfy
+18:48:49.430 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+18:48:49.430 > [health] restored baselines, 21 cycles learned
+18:48:49.431 > [health] enabled, 1024-sample bursts at 1344 Hz
+18:48:49.490 > [power] motion wake active on GPIO1 (INT wire detected)
+18:48:49.491 > [power] expect roughly 2-3 years on a 2000mAh pack
+18:48:49.491 > [power] cold start, RTC state initialised
+18:48:49.491 > [power] wake #1 (power-on)
+18:48:49.732 > [power] WARNING: no plausible accel reading before burst
+18:48:50.482 > [power] rms 0.0000 thr 0.0800 floor 0.0000 state settling quiet 0s
+18:48:50.483 > [wake] #1 power-on src65 (m0/t0) fw 1.8.2 mode 1 dryer thr 0.080 quiet 180s ntfy
+18:48:51.728 > [power] wifi up in 1243ms, rssi -82 dBm, bssid 3C:6A:D2:32:B2:5A ch 6
+18:48:51.729 > [mqtt] discovery skipped -- broker not connected
+18:48:51.730 > [power] battery 63% (3.89V)
+18:48:51.769 > [power] sleeping 900s (wake #1, virtual t=0s, wire=1, build 18:48:24)
+18:48:51.770 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

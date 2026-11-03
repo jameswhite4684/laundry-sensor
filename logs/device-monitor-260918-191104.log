@@ -1,0 +1,26 @@
+19:11:04.554 > E (275) esp_core_dump_flash: No core dump partition found!
+19:11:04.554 > E (276) esp_core_dump_flash: No core dump partition found!
+19:11:04.865 > 
+19:11:04.866 > === Laundry Sensor 1.2.0 ===
+19:11:04.866 > [   313][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: settings NOT_FOUND
+19:11:04.874 > [cfg] settings defaulted, configured=no
+19:11:04.874 > [cfg] device id f4b83c
+19:11:04.875 > [   322][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+19:11:04.883 > [log] 5120 records capacity, 0 written so far
+19:11:04.886 > [cert] loaded, fingerprint 3A:FE:64:B1:E2:75:04:C4:9D:D7:25:F3:B6:5E:6D:80:B4:7E:9B:A7:07:37:D1:FD:A1:43:C1:54:DA:64:28:C6
+19:11:04.886 > [prov] attestation: ok
+19:11:04.886 > 
+19:11:04.886 >   ---- PRINT THIS ON THE UNIT LABEL ----
+19:11:04.886 >    Setup network : drumwise-setup-f4b83c
+19:11:04.886 >    Setup password: rtza82sfd3fxazkn
+19:11:04.886 >   --------------------------------------
+19:11:04.886 > 
+19:11:04.905 > [accel] LIS3DH ready, +/-4g @ 50Hz
+19:11:04.905 > [cfg] dryer preset
+19:11:04.905 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+19:11:05.305 > 
+19:11:05.307 > === SETUP MODE ===
+19:11:05.307 >   Join WiFi network : drumwise-setup-f4b83c
+19:11:05.307 >   Then open         : http://192.168.4.1
+19:11:05.307 >   (the page should open on its own)
+19:11:05.307 > 

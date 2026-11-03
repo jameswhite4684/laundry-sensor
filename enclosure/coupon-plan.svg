@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="116.0mm" height="154.0mm" viewBox="0 0 116.0 154.0">
+<rect width="116.0" height="154.0" fill="#ffffff"/>
+<g transform="translate(8.0,84.0) scale(1,-1)">
+<rect x="0" y="0" width="100.0" height="76.0" fill="#f4f6f8" stroke="#284561" stroke-width="0.4"/>
+<circle cx="27.140" cy="46.110" r="1.100" fill="#00D2D3"/>
+<circle cx="27.140" cy="63.890" r="1.100" fill="#00D2D3"/>
+<circle cx="72.860" cy="46.110" r="1.100" fill="#00D2D3"/>
+<circle cx="72.860" cy="63.890" r="1.100" fill="#00D2D3"/>
+<circle cx="27.140" cy="11.110" r="3.000" fill="#284561"/>
+<rect x="31.140" y="9.610" width="6.510" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<circle cx="72.860" cy="11.110" r="3.000" fill="#284561"/>
+<rect x="76.860" y="9.610" width="6.510" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<circle cx="72.860" cy="28.890" r="3.000" fill="#284561"/>
+<rect x="76.860" y="27.390" width="6.510" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<circle cx="27.140" cy="28.890" r="3.000" fill="#284561"/>
+<rect x="31.140" y="27.390" width="6.510" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<rect x="19.700" y="37.000" width="60.600" height="4.000" fill="#c9d6e2" stroke="#284561" stroke-width="0.2"/>
+<rect x="24.600" y="43.550" width="50.800" height="22.900" fill="none" stroke="#e06c00" stroke-width="0.35" stroke-dasharray="2 1.5"/>
+<rect x="4.000" y="70.000" width="27.280" height="2.920" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<rect x="4.000" y="33.000" width="27.280" height="2.920" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+</g>
+<text x="8.0" y="6.0" font-family="sans-serif" font-size="4" fill="#1A1D21">PLATE 1 (100 x 76 mm)</text>
+<g transform="translate(8.0,146.0) scale(1,-1)">
+<rect x="0" y="0" width="80.0" height="52.0" fill="#f4f6f8" stroke="#284561" stroke-width="0.4"/>
+<rect x="4.000" y="38.950" width="25.000" height="10.100" fill="#8aa6bd" stroke="#284561" stroke-width="0.2"/>
+<rect x="30.500" y="42.500" width="8.680" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<rect x="4.000" y="26.900" width="25.000" height="10.200" fill="#8aa6bd" stroke="#284561" stroke-width="0.2"/>
+<rect x="30.500" y="30.500" width="8.680" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<rect x="4.000" y="14.800" width="25.000" height="10.400" fill="#8aa6bd" stroke="#284561" stroke-width="0.2"/>
+<rect x="30.500" y="18.500" width="8.680" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<rect x="42.000" y="30.000" width="26.400" height="18.400" fill="#8aa6bd" stroke="#284561" stroke-width="0.2"/>
+<circle cx="42.000" cy="6.000" r="1.000" fill="#1A1D21"/>
+<circle cx="47.000" cy="6.000" r="1.100" fill="#1A1D21"/>
+<circle cx="52.000" cy="6.000" r="1.200" fill="#1A1D21"/>
+<circle cx="57.000" cy="6.000" r="1.300" fill="#1A1D21"/>
+<circle cx="62.000" cy="6.000" r="1.400" fill="#1A1D21"/>
+<circle cx="67.000" cy="6.000" r="1.500" fill="#1A1D21"/>
+<circle cx="72.000" cy="6.000" r="1.600" fill="#1A1D21"/>
+<rect x="42.000" y="13.000" width="20.000" height="10.000" fill="#c9d6e2" stroke="#284561" stroke-width="0.2"/>
+<rect x="4.000" y="1.500" width="26.040" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<rect x="42.000" y="26.000" width="17.360" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+<rect x="14.000" y="5.000" width="17.360" height="2.555" fill="none" stroke="#b0bcc7" stroke-width="0.25"/>
+</g>
+<text x="8.0" y="92.0" font-family="sans-serif" font-size="4" fill="#1A1D21">PLATE 2 (80 x 52 mm)</text>
+</svg>

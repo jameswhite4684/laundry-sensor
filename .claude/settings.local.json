@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem C:\\\\dw\\\\laundry-sensor\\\\src -File | Select-Object Name, @{N='Lines';E={\\(Get-Content $_.FullName | Measure-Object -Line\\).Lines}}, Length | Sort-Object Length -Descending)",
+      "PowerShell(cmd /c 'ftype htmlfile')",
+      "PowerShell(Start-Process \"C:\\\\Program Files \\(x86\\)\\\\Microsoft\\\\Edge\\\\Application\\\\msedge.exe\" -ArgumentList \"C:\\\\dw\\\\laundry-sensor\\\\preview\\\\index.html\")"
+    ]
+  }
+}

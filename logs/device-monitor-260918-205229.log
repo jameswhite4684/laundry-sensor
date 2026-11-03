@@ -1,0 +1,2 @@
+20:52:30.225 > [power] rms 2.0142 thr 26.5280 floor 6.5858 state idle quiet 0s
+20:52:30.225 > [power] sleeping 120s (wake #41, virtual t=4905s, wire=0, build 19:18:17)

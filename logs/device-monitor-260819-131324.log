@@ -1,0 +1,2 @@
+13:13:24.561 > [power] sleeping 900s (wake #11, virtual t=28s, wire=1, build 13:12:40)
+13:13:24.563 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

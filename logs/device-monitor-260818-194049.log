@@ -1,0 +1,30 @@
+19:40:49.865 > 
+19:40:49.865 > === Laundry Sensor 1.2.0 ===
+19:40:49.866 > [cfg] settings loaded, configured=yes
+19:40:49.866 > [cfg] device id f55fa0
+19:40:49.867 > [   319][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+19:40:49.874 > [log] 5120 records capacity, 0 written so far
+19:40:49.879 > [cert] loaded, fingerprint 41:50:1E:57:EE:10:1F:8E:0D:3D:21:7F:91:98:9C:D3:9D:C9:BD:69:D5:EB:92:A6:A2:95:AA:40:F5:18:94:74
+19:40:49.879 > [prov] attestation: ok
+19:40:49.879 > 
+19:40:49.879 >   ---- PRINT THIS ON THE UNIT LABEL ----
+19:40:49.880 >    Setup network : drumwise-setup-f55fa0
+19:40:49.880 >    Setup password: crfp44kmbcq5mz8h
+19:40:49.880 >   --------------------------------------
+19:40:49.880 > 
+19:40:49.896 > [accel] LIS3DH ready, +/-4g @ 50Hz
+19:40:49.897 > [cfg] dryer preset
+19:40:49.897 > [cfg] threshold 0.080 m/s^2, quiet window 360s
+19:40:49.897 > [   349][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+19:40:49.904 > [health] no stored baselines, starting warm-up
+19:40:49.906 > [health] enabled, 1024-sample bursts at 1344 Hz
+19:40:49.906 > E (435) i2c.master: I2C transaction unexpected nack detected
+19:40:49.906 > E (435) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+19:40:49.913 > E (436) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+19:40:49.922 > [   366][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+19:40:49.935 > [power] fuel gauge ready
+19:40:49.936 > [power] motion wake active on GPIO1 (INT wire detected)
+19:40:49.936 > [power] expect roughly 2-3 years on a 2000mAh pack
+19:40:49.936 > [power] wake #533 (motion)
+19:40:50.686 > [power] rms 2.1654 thr 8.6732 floor 2.1683 state idle quiet 0s
+19:40:50.687 > [power] sleeping 900s (wake #533, virtual t=477030s)

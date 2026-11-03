@@ -1,0 +1,60 @@
+19:08:45.038 > E (277) esp_core_dump_flash: No core dump partition found!
+19:08:45.038 > E (278) esp_core_dump_flash: No core dump partition found!
+19:08:45.355 > 
+19:08:45.355 > === Laundry Sensor 1.11.0 ===
+19:08:45.355 > ---- retained log from previous wakes ----
+19:08:45.355 > === Laundry Sensor 1.11.0 ===
+19:08:45.355 > ---- end of retained log ----
+19:08:45.355 > 
+19:08:45.356 > [cfg] settings loaded, configured=yes
+19:08:45.357 > [cfg] device id f64a80
+19:08:45.357 > [log] 5120 records capacity, 25 written so far
+19:08:45.361 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+19:08:45.364 > [prov] attestation: ok
+19:08:45.368 > [prov] version floor raised to 1011000
+19:08:45.368 > 
+19:08:45.368 >   ---- PRINT THIS ON THE UNIT LABEL ----
+19:08:45.368 >    Setup network : drumwise-setup-f64a80
+19:08:45.368 >    Setup password: 4sfn2zv8qcd28wr7
+19:08:45.368 >   --------------------------------------
+19:08:45.368 > 
+19:08:45.385 > [accel] LIS3DH ready, +/-4g @ 50Hz
+19:08:45.521 > [thermal] channel ok, -31 counts (relative, not degrees)  [cfg=C0 ctrl4=98 hi=31]
+19:08:45.522 > E (794) i2c.master: I2C transaction unexpected nack detected
+19:08:45.523 > E (794) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+19:08:45.530 > E (795) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+19:08:45.539 > [   493][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+19:08:45.551 > [power] fuel gauge ready
+19:08:45.552 > [cfg] power mode 1 (battery, deep sleep)
+19:08:45.552 > [cfg] dryer preset
+19:08:45.552 > [alert] delivery: ntfy
+19:08:45.552 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+19:08:45.552 > [health] restored baselines, 25 cycles learned
+19:08:45.553 > [health] enabled, 1024-sample bursts at 1344 Hz
+19:08:45.612 > [power] motion wake active on GPIO1 (INT wire detected)
+19:08:45.612 > [power] expect roughly 2-3 years on a 2000mAh pack
+19:08:45.612 > [power] cold start, RTC state initialised
+19:08:45.612 > [power] wake #1 (power-on)
+19:08:45.661 > [burst] 0 x=0.1177 y=0.4903 z=10.1008 mag=10.1134 ok
+19:08:45.661 > [burst] 0 x=0.1177 y=0.4903 z=10.1008 mag=10.1134 dev=0.0000
+19:08:45.680 > [burst] 1 x=0.1569 y=0.4903 z=9.9832 mag=9.9964 ok
+19:08:45.680 > [burst] 1 x=0.1569 y=0.4903 z=9.9832 mag=9.9964 dev=-0.1168
+19:08:45.700 > [burst] 2 x=0.1373 y=0.5099 z=9.8655 mag=9.8796 ok
+19:08:45.701 > [burst] 2 x=0.1373 y=0.5099 z=9.8655 mag=9.8796 dev=-0.2331
+19:08:45.720 > [burst] 3 x=0.1373 y=0.5099 z=9.8655 mag=9.8796 ok
+19:08:45.720 > [burst] 3 x=0.1373 y=0.5099 z=9.8655 mag=9.8796 dev=-0.2326
+19:08:45.740 > [burst] 4 x=0.1373 y=0.5492 z=9.8263 mag=9.8426 ok
+19:08:45.740 > [burst] 4 x=0.1373 y=0.5492 z=9.8263 mag=9.8426 dev=-0.2692
+19:08:45.761 > [burst] 5 x=0.1373 y=0.5296 z=9.8067 mag=9.8219 ok
+19:08:45.761 > [burst] 5 x=0.1373 y=0.5296 z=9.8067 mag=9.8219 dev=-0.2892
+19:08:45.780 > [burst] 6 x=0.1373 y=0.5099 z=9.8067 mag=9.8209 ok
+19:08:45.781 > [burst] 6 x=0.1373 y=0.5099 z=9.8067 mag=9.8209 dev=-0.2897
+19:08:45.801 > [burst] 7 x=0.1373 y=0.5099 z=9.8459 mag=9.8600 ok
+19:08:45.801 > [burst] 7 x=0.1373 y=0.5099 z=9.8459 mag=9.8600 dev=-0.2500
+19:08:46.409 > [power] rms 0.2600 thr 1.0401 floor 0.2600 state settling quiet 0s
+19:08:46.412 > [wake] #1 power-on src65 (m0/t0) fw 1.11.0 mode 1 dryer thr 1.040 quiet 180s ntfy
+19:08:47.655 > [power] wifi up in 1242ms, rssi -73 dBm, bssid 3C:6A:D2:32:B2:5A ch 6
+19:08:47.657 > [mqtt] discovery skipped -- broker not connected
+19:08:47.658 > [power] battery 62% (3.88V)
+19:08:47.725 > [power] sleeping 900s (wake #1, virtual t=0s, wire=1, build 19:08:31)
+19:08:47.727 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

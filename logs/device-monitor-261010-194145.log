@@ -1,0 +1,7 @@
+19:41:45.714 > d, 1024-sample bursts at 1344 Hz
+19:41:45.715 > [power] expect roughly 2-3 years on a 2000mAh pack
+19:41:45.715 > [power] wake #2 (motion)
+19:41:45.715 > [power] rms 2.0177 thr 1.6680 floor 0.7372 state settling quiet 0s
+19:41:45.715 > [wake] #2 motion src65 (m1/t0) fw 1.9.3 mode 1 dryer thr 2.949 quiet 180s ntfy
+19:41:45.715 > [power] sleeping 900s (wake #2, virtual t=4s, wire=1, build 19:41:29)
+19:41:45.716 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

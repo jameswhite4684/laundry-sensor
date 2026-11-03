@@ -1,0 +1,4 @@
+[power] rms 1.4333 thr 1.8607 floor 0.4749 state idle quiet 0s
+21:28:09.030 > [wake] #7 motion src65 (m6/t0) fw 1.14.1 mode 1 dryer thr 1.899 quiet 180s ntfy
+21:28:09.149 > [power] sleeping 900s (wake #7, virtual t=157s, wire=1, build 21:25:19)
+21:28:09.151 > [power] ext1 armed on GPIO1, wak

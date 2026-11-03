@@ -1,0 +1,25 @@
+00:01:15.542 > [log] 5120 records capacity, 0 written so far
+00:01:15.543 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+00:01:15.543 > [prov] attestation: ok
+00:01:15.543 > 
+00:01:15.544 >   ---- PRINT THIS ON THE UNIT LABEL ----
+00:01:15.544 >    Setup network : drumwise-setup-f64a80
+00:01:15.544 >    Setup password: 4sfn2zv8qcd28wr7
+00:01:15.544 >   --------------------------------------
+00:01:15.544 > 
+00:01:15.560 > [accel] LIS3DH ready, +/-4g @ 50Hz
+00:01:15.561 > [cfg] dryer preset
+00:01:15.561 > [cfg] threshold 0.080 m/s^2, quiet window 360s
+00:01:15.564 >   349][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+00:01:15.569 > [health] no stored baselines, starting warm-up
+00:01:15.569 > [health] enabled, 1024-sample bursts at 1344 Hz
+00:01:15.569 > E (436) i2c.master: I2C transaction unexpected nack detected
+00:01:15.570 > E (436) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+00:01:15.578 > E (437) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+00:01:15.587 > [   366][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+00:01:15.599 > [power] fuel gauge ready
+00:01:15.601 > [power] motion wake active on GPIO1 (INT wire detected)
+00:01:15.601 > [power] expect roughly 2-3 years on a 2000mAh pack
+00:01:15.601 > [power] wake #26 (motion)
+00:01:16.351 > [power] rms 4.2545 thr 29.7739 floor 7.4116 state idle quiet 0s
+00:01:16.351 > [power] sleeping 900s (wake #26, virtual t=22500s)

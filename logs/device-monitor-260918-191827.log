@@ -1,0 +1,78 @@
+19:18:27.532 > E (275) esp_core_dump_flash: No core dump partition found!
+19:18:27.533 > E (276) esp_core_dump_flash: No core dump partition found!
+19:18:27.843 > 
+19:18:27.844 > === Laundry Sensor 1.2.0 ===
+19:18:27.844 > [   313][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: settings NOT_FOUND
+19:18:27.851 > [cfg] settings defaulted, configured=no
+19:18:27.854 > [cfg] device id f4b83c
+19:18:27.854 > [   322][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+19:18:27.860 > [log] 5120 records capacity, 0 written so far
+19:18:27.864 > [cert] loaded, fingerprint 3A:FE:64:B1:E2:75:04:C4:9D:D7:25:F3:B6:5E:6D:80:B4:7E:9B:A7:07:37:D1:FD:A1:43:C1:54:DA:64:28:C6
+19:18:27.864 > [prov] attestation: ok
+19:18:27.864 > 
+19:18:27.864 >   ---- PRINT THIS ON THE UNIT LABEL ----
+19:18:27.864 >    Setup network : drumwise-setup-f4b83c
+19:18:27.864 >    Setup password: rtza82sfd3fxazkn
+19:18:27.864 >   --------------------------------------
+19:18:27.864 > 
+19:18:27.882 > [accel] LIS3DH ready, +/-4g @ 50Hz
+19:18:27.882 > E (662) i2c.master: I2C transaction unexpected nack detected
+19:18:27.884 > E (663) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+19:18:27.891 > E (664) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+19:18:27.899 > [   361][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+19:18:27.912 > [power] fuel gauge ready
+19:18:27.915 > [cfg] dryer preset
+19:18:27.915 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+19:18:28.313 > 
+19:18:28.316 > === SETUP MODE ===
+19:18:28.316 >   Join WiFi network : drumwise-setup-f4b83c
+19:18:28.316 >   Then open         : http://192.168.4.1
+19:18:28.316 >   (the page should open on its own)
+19:18:28.316 > 
+19:22:12.174 > [portal] saved: ssid=White name=Washer type=1 quiet=360s
+19:22:12.196 > [portal] restarting with new settings
+19:22:12.597 > ESP-ROM:esp32c6-20220919
+19:22:12.598 > Build:Sep 19 2022
+19:22:12.598 > rst:0xc (SW_CPU),boot:0x8 (SPI_FAST_FLASH_BOOT)
+19:22:12.598 > Saved PC:0x4001975a
+19:22:12.628 > SPIWP:0xee
+19:22:12.628 > mode:DIO, clock div:2
+19:22:12.628 > load:0x40875720,len:0x1260
+19:22:12.628 > load:0x4086c110,len:0xdd0
+19:22:12.628 > load:0x4086e610,len:0x3030
+19:22:12.628 > entry 0x4086c110
+19:22:13.110 > E (513) esp_core_dump_flash: No core dump partition found!
+19:22:13.111 > E (513) esp_core_dump_flash: No core dump partition found!
+19:22:13.421 > 
+19:22:13.421 > === Laundry Sensor 1.2.0 ===
+19:22:13.423 > [cfg] settings loaded, configured=yes
+19:22:13.423 > [cfg] device id f4b83c
+19:22:13.424 > [   314][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+19:22:13.431 > [log] 5120 records capacity, 0 written so far
+19:22:13.435 > [cert] loaded, fingerprint 3A:FE:64:B1:E2:75:04:C4:9D:D7:25:F3:B6:5E:6D:80:B4:7E:9B:A7:07:37:D1:FD:A1:43:C1:54:DA:64:28:C6
+19:22:13.435 > [prov] attestation: ok
+19:22:13.435 > 
+19:22:13.435 >   ---- PRINT THIS ON THE UNIT LABEL ----
+19:22:13.435 >    Setup network : drumwise-setup-f4b83c
+19:22:13.435 >    Setup password: rtza82sfd3fxazkn
+19:22:13.435 >   --------------------------------------
+19:22:13.435 > 
+19:22:13.453 > [accel] LIS3DH ready, +/-4g @ 50Hz
+19:22:13.453 > E (885) i2c.master: I2C transaction unexpected nack detected
+19:22:13.454 > E (886) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+19:22:13.462 > E (887) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+19:22:13.471 > [   353][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+19:22:13.482 > [power] fuel gauge ready
+19:22:13.484 > [cfg] washer preset
+19:22:13.484 > [cfg] threshold 0.120 m/s^2, quiet window 360s
+19:22:13.484 > [   374][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+19:22:13.491 > [health] no stored baselines, starting warm-up
+19:22:13.495 > [health] enabled, 1024-sample bursts at 1344 Hz
+19:22:13.795 > [power] no INT wire on GPIO1 -- timer polling only
+19:22:13.795 > [power] this works fine; expect ~5 months on a 2000mAh pack.
+19:22:13.795 > [power] solder LIS3DH INT to that pin for ~2-3 years instead.
+19:22:13.795 > [power] cold start, RTC state initialised
+19:22:13.795 > [power] wake #1 (power-on)
+19:22:14.546 > [power] rms 5.1569 thr 20.6276 floor 5.1569 state settling quiet 0s
+19:22:29.594 > [power] wifi timeout, will retry next wake
+19:22:29.594 > [power] sleeping 120s (wake #1, virtual t=0s, wire=0, build 19:18:17)

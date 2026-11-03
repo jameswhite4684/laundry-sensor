@@ -1,0 +1,191 @@
+13:43:06.664 > E (278) esp_core_dump_flash: No core dump partition found!
+13:43:06.664 > E (278) esp_core_dump_flash: No core dump partition found!
+13:43:07.016 > 
+13:43:07.018 > === Laundry Sensor 1.13.0 ===
+13:43:07.018 > ---- hourly history (oldest first) ----
+13:43:07.019 > [hr 246] +60m motion 0 timer 4 peak 0.111 batt 80% 4028mV
+13:43:07.019 > [hr 247] +60m motion 0 timer 4 peak 0.088 batt 90% 4105mV
+13:43:07.019 > [hr 248] +60m motion 0 timer 4 peak 0.093 batt 100% 4200mV
+13:43:07.019 > [hr 249] +60m motion 0 timer 4 peak 0.074 batt 100% 4207mV
+13:43:07.022 > [hr 250] +60m motion 0 timer 4 peak 0.077 batt 100% 4193mV
+13:43:07.022 > [hr 251] +60m motion 0 timer 4 peak 0.112 batt 100% 4191mV
+13:43:07.022 > [hr 252] +60m motion 0 timer 4 peak 0.068 batt 100% 4190mV
+13:43:07.022 > [hr 253] +60m motion 0 timer 4 peak 0.068 batt 100% 4188mV
+13:43:07.022 > [hr 254] +60m motion 0 timer 4 peak 0.054 batt 100% 4188mV
+13:43:07.023 > [hr 255] +60m motion 0 timer 4 peak 0.072 batt 100% 4187mV
+13:43:07.023 > [hr 256] +60m motion 0 timer 4 peak 0.071 batt 100% 4186mV
+13:43:07.024 > [hr 257] +60m motion 0 timer 4 peak 0.090 batt 100% 4185mV
+13:43:07.024 > [hr 258] +60m motion 0 timer 4 peak 0.071 batt 100% 4185mV
+13:43:07.024 > [hr 259] +60m motion 0 timer 4 peak 0.067 batt 100% 4185mV
+13:43:07.025 > [hr 260] +60m motion 0 timer 4 peak 0.050 batt 100% 4185mV
+13:43:07.026 > [hr 261] +60m motion 3 timer 4 peak 0.072 batt 100% 4183mV
+13:43:07.026 > [hr 262] +60m motion 5 timer 1 peak 0.097 batt 99% 4177mV
+13:43:07.026 > [hr 263] +60m motion 0 timer 4 peak 0.075 batt 99% 4175mV
+13:43:07.026 > [hr 264] +60m motion 0 timer 4 peak 0.094 batt 98% 4172mV
+13:43:07.027 > [hr 265] +71m motion 1 timer 4 peak 0.084 batt 98% 4170mV
+13:43:07.027 > [hr 266] +60m motion 0 timer 4 peak 0.068 batt 97% 4166mV
+13:43:07.028 > [hr 267] +60m motion 0 timer 4 peak 0.076 batt 97% 4165mV
+13:43:07.029 > [hr 268] +60m motion 0 timer 4 peak 0.063 batt 97% 4162mV
+13:43:07.029 > [hr 269] +60m motion 0 timer 4 peak 0.081 batt 97% 4160mV
+13:43:07.030 > [hr 270] +60m motion 0 timer 4 peak 0.051 batt 96% 4157mV
+13:43:07.030 > [hr 271] +60m motion 0 timer 4 peak 0.065 batt 96% 4155mV
+13:43:07.030 > [hr 272] +60m motion 0 timer 4 peak 0.060 batt 96% 4153mV
+13:43:07.031 > [hr 273] +60m motion 0 timer 4 peak 0.053 batt 96% 4152mV
+13:43:07.033 > [hr 274] +60m motion 0 timer 4 peak 0.093 batt 95% 4148mV
+13:43:07.033 > [hr 275] +61m motion 0 timer 4 peak 0.072 batt 95% 4150mV
+13:43:07.033 > [hr 276] +60m motion 0 timer 4 peak 0.077 batt 95% 4146mV
+13:43:07.034 > [hr 277] +60m motion 0 timer 4 peak 0.056 batt 95% 4145mV
+13:43:07.034 > [hr 278] +65m motion 2 timer 3 peak 0.058 batt 94% 4143mV
+13:43:07.034 > [hr 279] +60m motion 0 timer 4 peak 0.052 batt 94% 4141mV
+13:43:07.034 > [hr 280] +60m motion 0 timer 4 peak 0.087 batt 94% 4140mV
+13:43:07.035 > [hr 281] +67m motion 1 timer 4 peak 0.075 batt 94% 4137mV
+13:43:07.035 > [hr 282] +60m motion 0 timer 4 peak 0.079 batt 94% 4137mV
+13:43:07.035 > [hr 283] +60m motion 0 timer 4 peak 0.068 batt 93% 4133mV
+13:43:07.036 > [hr 284] +60m motion 0 timer 4 peak 0.104 batt 93% 4131mV
+13:43:07.037 > [hr 285] +68m motion 3 timer 4 peak 0.108 batt 93% 4131mV
+13:43:07.038 > [hr 286] +60m motion 0 timer 4 peak 0.092 batt 93% 4130mV
+13:43:07.038 > [hr 287] +60m motion 0 timer 4 peak 0.085 batt 93% 4127mV
+13:43:07.039 > [hr 288] +60m motion 0 timer 4 peak 0.098 batt 92% 4126mV
+13:43:07.039 > [hr 289] +60m motion 0 timer 4 peak 0.064 batt 92% 4125mV
+13:43:07.040 > [hr 290] +60m motion 0 timer 4 peak 0.084 batt 92% 4123mV
+13:43:07.040 > [hr 291] +60m motion 0 timer 4 peak 0.066 batt 92% 4121mV
+13:43:07.040 > [hr 292] +60m motion 0 timer 4 peak 0.064 batt 92% 4120mV
+13:43:07.042 > [hr 293] +60m motion 0 timer 4 peak 0.053 batt 91% 4120mV
+13:43:07.042 > [hr 294] +60m motion 0 timer 4 peak 0.105 batt 91% 4117mV
+13:43:07.043 > [hr 295] +60m motion 0 timer 4 peak 0.048 batt 91% 4115mV
+13:43:07.043 > [hr 296] +60m motion 0 timer 4 peak 0.066 batt 91% 4115mV
+13:43:07.043 > [hr 297] +60m motion 0 timer 4 peak 0.078 batt 91% 4112mV
+13:43:07.044 > [hr 298] +60m motion 0 timer 4 peak 0.100 batt 91% 4111mV
+13:43:07.045 > [hr 299] +60m motion 0 timer 4 peak 0.094 batt 90% 4110mV
+13:43:07.046 > [hr 300] +60m motion 0 timer 4 peak 0.063 batt 90% 4108mV
+13:43:07.046 > [hr 301] +74m motion 1 timer 4 peak 0.065 batt 90% 4108mV
+13:43:07.047 > [hr 302] +60m motion 0 timer 4 peak 0.071 batt 90% 4103mV
+13:43:07.047 > [hr 303] +60m motion 0 timer 4 peak 0.073 batt 90% 4105mV
+13:43:07.047 > [hr 304] +60m motion 0 timer 4 peak 0.068 batt 89% 4102mV
+13:43:07.048 > [hr 305] +60m motion 0 timer 4 peak 0.085 batt 89% 4101mV
+13:43:07.050 > [hr 306] +60m motion 0 timer 4 peak 0.074 batt 89% 4100mV
+13:43:07.050 > [hr 307] +60m motion 0 timer 4 peak 0.086 batt 89% 4097mV
+13:43:07.050 > [hr 308] +62m motion 1 timer 4 peak 0.077 batt 89% 4098mV
+13:43:07.050 > [hr 309] +61m motion 1 timer 4 peak 0.071 batt 88% 4097mV
+13:43:07.050 > [hr 310] +60m motion 1 timer 3 peak 0.056 batt 88% 4094mV
+13:43:07.051 > [hr 311] +60m motion 0 timer 4 peak 0.095 batt 88% 4093mV
+13:43:07.051 > [hr 312] +60m motion 0 timer 4 peak 0.071 batt 88% 4093mV
+13:43:07.052 > [hr 313] +60m motion 0 timer 4 peak 0.088 batt 88% 4092mV
+13:43:07.052 > [hr 314] +60m motion 0 timer 4 peak 0.065 batt 88% 4088mV
+13:43:07.053 > [hr 315] +60m motion 0 timer 4 peak 0.098 batt 88% 4087mV
+13:43:07.053 > [hr 316] +60m motion 0 timer 4 peak 0.066 batt 87% 4086mV
+13:43:07.054 > [hr 317] +60m motion 0 timer 4 peak 0.052 batt 87% 4087mV
+13:43:07.055 > [hr 318] +60m motion 0 timer 4 peak 0.074 batt 87% 4086mV
+13:43:07.056 > [hr 319] +60m motion 0 timer 4 peak 0.054 batt 87% 4085mV
+13:43:07.056 > [hr 320] +60m motion 0 timer 4 peak 0.062 batt 87% 4082mV
+13:43:07.056 > [hr 321] +60m motion 0 timer 4 peak 0.049 batt 87% 4081mV
+13:43:07.057 > [hr 322] +60m motion 0 timer 4 peak 0.057 batt 87% 4080mV
+13:43:07.058 > [hr 323] +60m motion 0 timer 4 peak 0.050 batt 87% 4078mV
+13:43:07.058 > [hr 324] +60m motion 0 timer 4 peak 0.064 batt 86% 4080mV
+13:43:07.059 > [hr 325] +60m motion 0 timer 4 peak 0.048 batt 86% 4077mV
+13:43:07.059 > [hr 326] +60m motion 0 timer 4 peak 0.068 batt 86% 4076mV
+13:43:07.059 > [hr 327] +60m motion 0 timer 4 peak 0.088 batt 86% 4074mV
+13:43:07.060 > [hr 328] +60m motion 0 timer 4 peak 0.088 batt 86% 4074mV
+13:43:07.060 > [hr 329] +60m motion 0 timer 4 peak 0.074 batt 86% 4072mV
+13:43:07.061 > [hr 330] +60m motion 0 timer 4 peak 0.090 batt 86% 4072mV
+13:43:07.062 > [hr 331] +60m motion 0 timer 4 peak 0.052 batt 86% 4071mV
+13:43:07.062 > [   399][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr76 NOT_FOUND
+13:43:07.071 > [   407][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr77 NOT_FOUND
+13:43:07.079 > [   415][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr78 NOT_FOUND
+13:43:07.086 > [   423][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr79 NOT_FOUND
+13:43:07.094 > [   431][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr80 NOT_FOUND
+13:43:07.102 > [   439][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr81 NOT_FOUND
+13:43:07.110 > [   447][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr82 NOT_FOUND
+13:43:07.117 > [   455][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr83 NOT_FOUND
+13:43:07.126 > [   463][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr84 NOT_FOUND
+13:43:07.134 > [   471][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr85 NOT_FOUND
+13:43:07.143 > [   479][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr86 NOT_FOUND
+13:43:07.150 > [   487][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr87 NOT_FOUND
+13:43:07.158 > [   495][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr88 NOT_FOUND
+13:43:07.165 > [   503][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr89 NOT_FOUND
+13:43:07.173 > [   511][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr90 NOT_FOUND
+13:43:07.182 > [   519][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr91 NOT_FOUND
+13:43:07.191 > [   527][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr92 NOT_FOUND
+13:43:07.198 > [   535][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr93 NOT_FOUND
+13:43:07.206 > [   543][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr94 NOT_FOUND
+13:43:07.214 > [   551][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr95 NOT_FOUND
+13:43:07.222 > [   559][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr96 NOT_FOUND
+13:43:07.230 > [   567][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr97 NOT_FOUND
+13:43:07.238 > [   575][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr98 NOT_FOUND
+13:43:07.246 > [   583][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr99 NOT_FOUND
+13:43:07.254 > [   591][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr100 NOT_FOUND
+13:43:07.262 > [   599][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr101 NOT_FOUND
+13:43:07.270 > [   607][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr102 NOT_FOUND
+13:43:07.278 > [   615][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr103 NOT_FOUND
+13:43:07.286 > [   623][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr104 NOT_FOUND
+13:43:07.294 > [   631][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr105 NOT_FOUND
+13:43:07.302 > [   639][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr106 NOT_FOUND
+13:43:07.311 > [   647][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr107 NOT_FOUND
+13:43:07.319 > [   655][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr108 NOT_FOUND
+13:43:07.326 > [   663][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr109 NOT_FOUND
+13:43:07.335 > [   671][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr110 NOT_FOUND
+13:43:07.343 > [   679][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr111 NOT_FOUND
+13:43:07.351 > [   687][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr112 NOT_FOUND
+13:43:07.359 > [   696][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: hr113 NOT_FOUND
+13:43:07.368 > [hr 370] +60m motion 5 timer 3 peak 1.412 batt 16% 3718mV
+13:43:07.368 > [hr 371] +60m motion 0 timer 4 peak 0.138 batt 37% 3787mV
+13:43:07.369 > [hr 372] +60m motion 0 timer 4 peak 0.101 batt 63% 3890mV
+13:43:07.369 > [hr 373] +60m motion 0 timer 4 peak 0.093 batt 72% 3957mV
+13:43:07.369 > ---- end of hourly history ----
+13:43:07.369 > 
+13:43:07.369 > ---- retained log from previous wakes ----
+13:43:07.371 > === Laundry Sensor 1.12.2 ===
+13:43:07.371 > [cfg] settings loaded, configured=yes
+13:43:07.371 > [cfg] device id f64a80
+13:43:07.371 > [prov] attestation: ok
+13:43:07.371 > 
+13:43:07.371 >   ---- PRINT THIS ON THE UNIT LABEL ----
+13:43:07.371 >    Setup network : drumwise-setup-f64a80
+13:43:07.371 >    Setup password: 4sfn2zv8qcd28wr7
+13:43:07.371 >   --------------------------------------
+13:43:07.371 > 
+13:43:07.371 > FATAL: no LIS3DH found at I2C address 0x18
+13:43:07.372 > Check wiring, then try the other address (0x18 / 0x19).
+13:43:07.372 > === Laundry Sensor 1.12.2 ===
+13:43:07.372 > [cfg] settings loaded, configured=yes
+13:43:07.372 > [cfg] device id f64a80
+13:43:07.372 > [prov] attestation: ok
+13:43:07.372 > 
+13:43:07.372 >   ---- PRINT THIS ON THE UNIT LABEL ----
+13:43:07.372 >    Setup network : drumwise-setup-f64a80
+13:43:07.372 >    Setup password: 4sfn2zv8qcd28wr7
+13:43:07.372 >   --------------------------------------
+13:43:07.372 > 
+13:43:07.372 > FATAL: no LIS3DH found at I2C address 0x18
+13:43:07.372 > Check wiring, then try the other address (0x18 / 0x19).
+13:43:07.372 > === Laundry Sensor 1.12.2 ===
+13:43:07.372 > [cfg] settings loaded, configured=yes
+13:43:07.372 > [cfg] device id f64a80
+13:43:07.374 > [prov] attestation: ok
+13:43:07.374 > 
+13:43:07.374 >   ---- PRINT THIS ON THE UNIT LABEL ----
+13:43:07.374 >    Setup network : drumwise-setup-f64a80
+13:43:07.374 >    Setup password: 4sfn2zv8qcd28wr7
+13:43:07.374 >   --------------------------------------
+13:43:07.374 > 
+13:43:07.374 > FATAL: no LIS3DH found at I2C address 0x18
+13:43:07.374 > Check wiring, then try the other address (0x18 / 0x19).
+13:43:07.374 > === Laundry Sensor 1.13.0 ===
+13:43:07.374 > ---- end of retained log ----
+13:43:07.374 > 
+13:43:07.375 > [cfg] settings loaded, configured=yes
+13:43:07.375 > [cfg] device id f64a80
+13:43:07.376 > [log] 5120 records capacity, 25 written so far
+13:43:07.380 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+13:43:07.380 > [prov] attestation: ok
+13:43:07.444 > [   780][E][Preferences.cpp:291] putBytes(): nvs_set_blob fail: vfloor NOT_ENOUGH_SPACE
+13:43:07.450 > [prov] version floor raised to 1013000
+13:43:07.451 > 
+13:43:07.451 >   ---- PRINT THIS ON THE UNIT LABEL ----
+13:43:07.451 >    Setup network : drumwise-setup-f64a80
+13:43:07.451 >    Setup password: 4sfn2zv8qcd28wr7
+13:43:07.451 >   --------------------------------------
+13:43:07.451 > 
+13:43:07.451 > FATAL: no LIS3DH found at I2C address 0x18
+13:43:07.451 > Check wiring, then try the other address (0x18 / 0x19).
+13:43:07.451 > [accel] sleeping 60s and retrying -- NOT spinning

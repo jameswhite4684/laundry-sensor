@@ -1,0 +1,4 @@
+23:05:42.978 > failed rc=-2
+23:05:42.979 > [mqtt] discovery published
+23:05:42.981 > [power] battery 109% (4.12V)
+23:05:42.989 > [power] sleeping 120s (wake #1, virtual t=0s)

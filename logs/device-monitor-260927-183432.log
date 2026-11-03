@@ -1,0 +1,45 @@
+18:34:34.411 > E (285) esp_core_dump_flash: No core dump partition found!
+18:34:34.411 > E (285) esp_core_dump_flash: No core dump partition found!
+18:34:34.422 > 
+18:34:34.422 > === Laundry Sensor 1.3.1 ===
+18:34:34.422 > [cfg] settings loaded, configured=yes
+18:34:34.424 > [cfg] device id f64a80
+18:34:34.424 > [  2019][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+18:34:34.432 > [log] 5120 records capacity, 0 written so far
+18:34:34.436 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+18:34:34.436 > [prov] attestation: ok
+18:34:34.436 > 
+18:34:34.436 >   ---- PRINT THIS ON THE UNIT LABEL ----
+18:34:34.436 >    Setup network : drumwise-setup-f64a80
+18:34:34.436 >    Setup password: 4sfn2zv8qcd28wr7
+18:34:34.436 >   --------------------------------------
+18:34:34.436 > 
+18:34:34.454 > [accel] LIS3DH ready, +/-4g @ 50Hz
+18:34:34.590 > [thermal] channel ok, 0 counts (relative, not degrees)  [cfg=C0 ctrl4=98 hi=0]
+18:34:34.590 > [cfg] dryer preset
+18:34:34.590 > [alert] delivery: ntfy
+18:34:34.590 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+18:34:34.590 > [  2185][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+18:34:34.598 > [health] no stored baselines, starting warm-up
+18:34:34.598 > [health] enabled, 1024-sample bursts at 1344 Hz
+18:34:34.697 > [wifi] connecting.....
+18:34:35.948 > [wifi] ip 192.168.0.148, rssi -63 dBm, bssid E4:C3:2A:E5:A7:FA ch 1
+18:34:35.948 > [ota] running from slot app0
+18:34:35.957 > [net] https://192.168.0.148/  (fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2)
+18:34:40.199 > E (8136) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x7780
+18:34:40.201 > E (8137) esp_https_server: esp_tls_create_server_session failed, 0x7780
+18:34:40.205 > E (8139) httpd: httpd_accept_conn: session creation failed
+18:34:40.357 > E (8295) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x7780
+18:34:40.359 > E (8295) esp_https_server: esp_tls_create_server_session failed, 0x7780
+18:34:40.364 > E (8298) httpd: httpd_accept_conn: session creation failed
+18:34:40.748 > [net] auth FAILED (1 consecutive), delaying 0 ms
+18:34:43.268 > E (11206) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x7780
+18:34:43.270 > E (11206) esp_https_server: esp_tls_create_server_session failed, 0x7780
+18:34:43.275 > E (11208) httpd: httpd_accept_conn: session creation failed
+18:34:43.432 > E (11369) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x7780
+18:34:43.433 > E (11370) esp_https_server: esp_tls_create_server_session failed, 0x7780
+18:34:43.439 > E (11372) httpd: httpd_accept_conn: session creation failed
+18:34:49.211 > E (17148) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x7780
+18:34:49.212 > E (17149) esp_https_server: esp_tls_create_server_session failed, 0x7780
+18:34:49.218 > E (17152) httpd: httpd_accept_conn: session creation failed
+18:34:55.988 > [state] idle (rms 0.038, thr 0.207, floor 0.049)

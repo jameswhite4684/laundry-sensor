@@ -1,0 +1,3 @@
+13:10:23.084 > [power] rms 7.6452 thr 39.5550 floor 9.8663 state idle quiet 0s
+13:10:23.114 > [power] sleeping 900s (wake #26, virtual t=234s, gtod=1787163023s, hires=1s, wire=1, build 13:06:15)
+13:10:23.114 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

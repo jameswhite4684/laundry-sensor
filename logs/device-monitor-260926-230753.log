@@ -1,0 +1,38 @@
+23:07:53.299 > E (283) esp_core_dump_flash: No core dump partition found!
+23:07:53.299 > E (283) esp_core_dump_flash: No core dump partition found!
+23:07:55.316 > 
+23:07:55.316 > === Laundry Sensor 1.2.0 ===
+23:07:55.317 > [cfg] settings loaded, configured=yes
+23:07:55.318 > [cfg] device id f64a80
+23:07:55.318 > [  2019][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+23:07:55.325 > [log] 5120 records capacity, 0 written so far
+23:07:55.330 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+23:07:55.330 > [prov] attestation: ok
+23:07:55.331 > 
+23:07:55.331 >   ---- PRINT THIS ON THE UNIT LABEL ----
+23:07:55.331 >    Setup network : drumwise-setup-f64a80
+23:07:55.331 >    Setup password: 4sfn2zv8qcd28wr7
+23:07:55.331 >   --------------------------------------
+23:07:55.331 > 
+23:07:55.348 > [accel] LIS3DH ready, +/-4g @ 50Hz
+23:07:55.348 > [cfg] dryer preset
+23:07:55.348 > [cfg] threshold 0.080 m/s^2, quiet window 360s
+23:07:55.349 > [  2050][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+23:07:55.356 > [health] no stored baselines, starting warm-up
+23:07:55.357 > [health] enabled, 1024-sample bursts at 1344 Hz
+23:07:55.487 > [wifi] connecting..............
+23:07:58.988 > [wifi] ip 192.168.0.126
+23:07:58.988 > [wifi] rssi -77 dBm
+23:07:58.988 > [mqtt] connecting... failed rc=-2
+23:08:01.993 > [ota] running from slot app0
+23:08:01.996 > [mqtt] connecting... failed rc=-2
+23:08:05.002 > [net] https://192.168.0.126/  (fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2)
+23:08:08.998 > [mqtt] connecting... failed rc=-2
+23:08:13.996 > [mqtt] connecting... failed rc=-2
+23:08:25.999 > [state] idle (rms 0.036, thr 0.233, floor 0.054)
+23:08:29.996 > [mqtt] connecting... failed rc=-2
+23:08:47.000 > [state] starting (rms 0.731, thr 0.209, floor 0.052)
+23:09:01.997 > [mqtt] connecting... failed rc=-2
+23:09:34.001 > [state] idle (rms 0.159, thr 0.209, floor 0.052)
+23:10:01.999 > [mqtt] connecting... failed rc=-2
+23:10:14.002 > [state] starting (rms 0.409, thr 0.225, floor 0.056)

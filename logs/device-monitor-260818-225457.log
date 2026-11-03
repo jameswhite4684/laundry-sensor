@@ -1,0 +1,18 @@
+22:54:57.810 > E (275) esp_core_dump_flash: No core dump partition found!
+22:54:57.810 > E (275) esp_core_dump_flash: No core dump partition found!
+22:54:58.122 > 
+22:54:58.122 > === Laundry Sensor 1.2.0 ===
+22:54:58.122 > [cfg] settings loaded, configured=yes
+22:54:58.122 > [cfg] device id f55fa0
+22:54:58.124 > [   319][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+22:54:58.131 > [log] 5120 records capacity, 0 written so far
+22:54:58.135 > [cert] loaded, fingerprint 41:50:1E:57:EE:10:1F:8E:0D:3D:21:7F:91:98:9C:D3:9D:C9:BD:69:D5:EB:92:A6:A2:95:AA:40:F5:18:94:74
+22:54:58.136 > [prov] attestation: ok
+22:54:58.139 > 
+22:54:58.139 >   ---- PRINT THIS ON THE UNIT LABEL ----
+22:54:58.139 >    Setup network : drumwise-setup-f55fa0
+22:54:58.139 >    Setup password: crfp44kmbcq5mz8h
+22:54:58.139 >   --------------------------------------
+22:54:58.139 > 
+22:54:58.139 > FATAL: no LIS3DH found at I2C address 0x18
+22:54:58.139 > Check wiring, then try the other address (0x18 / 0x19).

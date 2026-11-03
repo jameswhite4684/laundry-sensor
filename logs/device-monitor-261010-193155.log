@@ -1,0 +1,125 @@
+19:31:55.837 > E (277) esp_core_dump_flash: No core dump partition found!
+19:31:55.837 > E (278) esp_core_dump_flash: No core dump partition found!
+19:31:56.145 > 
+19:31:56.150 > === Laundry Sensor 1.9.1 ===
+19:31:56.150 > ---- retained log from previous wakes ----
+19:31:56.150 > .9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #128 timer src65 (m12/t115) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #129 timer src65 (m12/t116) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #130 timer src65 (m12/t117) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #131 timer src65 (m12/t118) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #132 timer src65 (m12/t119) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #133 timer src65 (m12/t120) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #134 timer src65 (m12/t121) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #135 timer src65 (m12/t122) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #136 timer src65 (m12/t123) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #137 timer src65 (m12/t124) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #138 timer src65 (m12/t125) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #139 timer src65 (m12/t126) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #140 timer src65 (m12/t127) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #141 timer src65 (m12/t128) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.150 > [wake] #142 timer src65 (m12/t129) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #143 timer src65 (m12/t130) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #144 timer src65 (m12/t131) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #145 timer src65 (m12/t132) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #146 timer src65 (m12/t133) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #147 timer src65 (m12/t134) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #148 timer src65 (m12/t135) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #149 timer src65 (m12/t136) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #150 timer src65 (m12/t137) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #151 timer src65 (m12/t138) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #152 motion src69 (m13/t138) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #153 motion src6A (m14/t138) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.154 > [wake] #154 motion src65 (m15/t138) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.155 > [wake] #155 timer src65 (m15/t139) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.155 > [wake] #156 motion src66 (m16/t139) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.155 > [wake] #157 motion src66 (m17/t139) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.156 > [wake] #158 motion src65 (m18/t139) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.156 > [wake] #159 motion src66 (m19/t139) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.156 > [wake] #160 motion src65 (m20/t139) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.158 > [wake] #161 motion src65 (m21/t139) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.158 > [wake] #162 motion src66 (m22/t139) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.158 > [wake] #163 motion src66 (m23/t139) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:56.158 > === Laundry Sensor 1.9.1 ===
+19:31:56.158 > ---- end of retained log ----
+19:31:56.158 > 
+19:31:56.159 > [cfg] settings loaded, configured=yes
+19:31:56.159 > [cfg] device id f64a80
+19:31:56.160 > [log] 5120 records capacity, 21 written so far
+19:31:56.163 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+19:31:56.163 > [prov] attestation: ok
+19:31:56.163 > 
+19:31:56.163 >   ---- PRINT THIS ON THE UNIT LABEL ----
+19:31:56.163 >    Setup network : drumwise-setup-f64a80
+19:31:56.163 >    Setup password: 4sfn2zv8qcd28wr7
+19:31:56.163 >   --------------------------------------
+19:31:56.163 > 
+19:31:56.181 > [accel] LIS3DH ready, +/-4g @ 50Hz
+19:31:56.317 > [thermal] channel ok, 1 counts (relative, not degrees)  [cfg=C0 ctrl4=98 hi=-1]
+19:31:56.317 > E (798) i2c.master: I2C transaction unexpected nack detected
+19:31:56.319 > E (798) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+19:31:56.326 > E (799) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+19:31:56.335 > [   499][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+19:31:56.348 > [power] fuel gauge ready
+19:31:56.348 > [cfg] power mode 1 (battery, deep sleep)
+19:31:56.348 > [cfg] dryer preset
+19:31:56.348 > [alert] delivery: ntfy
+19:31:56.348 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+19:31:56.348 > [health] restored baselines, 21 cycles learned
+19:31:56.348 > [health] enabled, 1024-sample bursts at 1344 Hz
+19:31:56.407 > [power] motion wake active on GPIO1 (INT wire detected)
+19:31:56.408 > [power] expect roughly 2-3 years on a 2000mAh pack
+19:31:56.408 > [power] cold start, RTC state initialised
+19:31:56.408 > [power] wake #1 (power-on)
+19:31:56.559 > [accel] NOT CONVERTING: status=00 ctrl5=08 fifo=80 who=33
+19:31:56.560 > [accel] not sampling -- recovering I2C and retrying
+19:31:56.709 > [accel] NOT CONVERTING: status=00 ctrl5=08 fifo=80 who=33
+19:31:56.713 > [accel] rebooting the LIS3DH (CTRL_REG5 BOOT)
+19:31:56.886 > [accel] NOT CONVERTING: status=09 ctrl5=00 fifo=80 who=33
+19:31:56.887 > [accel] DEAD after reboot (bus stuck=0) -- this wake cannot detect anything
+19:31:57.087 > [power] WARNING: no plausible accel reading before burst [st00 xl00 xh00 yl00 yh00 zlC0 zhFF]
+19:31:57.088 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.108 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.129 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.149 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.168 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.188 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.208 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.228 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.248 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.268 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.287 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.308 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.328 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.348 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.369 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.389 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.408 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.428 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.448 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.468 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.488 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.508 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.527 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.548 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.568 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.588 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.608 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.628 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.648 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.668 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.688 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.709 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.728 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.749 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.768 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.788 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.808 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.827 > [burst] 0 x=0.0000 y=0.0000 z=-0.0785 mag=0.0785 REJECTED
+19:31:57.839 > [power] rms 0.0000 thr 0.0800 floor 0.0000 state settling quiet 0s
+19:31:57.839 > [wake] #1 power-on src66 (m0/t0) fw 1.9.1 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:31:59.032 > [power] wifi up in 1192ms, rssi -58 dBm, bssid E4:C3:2A:E5:A7:FA ch 1
+19:31:59.034 > [mqtt] discovery skipped -- broker not connected
+19:31:59.035 > [power] battery 65% (3.90V)
+19:31:59.103 > [power] sleeping 900s (wake #1, virtual t=0s, wire=1, build 19:14:12)
+19:31:59.104 > [power] ext

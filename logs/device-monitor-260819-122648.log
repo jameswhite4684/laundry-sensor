@@ -1,0 +1,36 @@
+12:26:50.227 > 
+12:26:50.227 > === Laundry Sensor 1.2.0 ===
+12:26:50.227 > [cfg] settings loaded, configured=yes
+12:26:50.227 > [cfg] device id f64a80
+12:26:50.227 > [E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+12:26:50.227 > [log] 5120 records capacity, 0 written so far
+12:26:50.227 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+12:26:50.227 > [prov] attestation: ok
+12:26:50.227 > 
+12:26:50.227 >   ---- PRINT THIS ON THE UNIT LABEL ----
+12:26:50.227 >    Setup network : drumwise-setup-f64a80
+12:26:50.227 >    Setup password: 4sfn2zv8qcd28wr7
+12:26:50.227 >   --------------------------------------
+12:26:50.227 > 
+12:26:50.227 > [accel] LIS3DH ready, +/-4g @ 50Hz
+12:26:50.227 > [cfg] dryer preset
+12:26:50.227 > [cfg] threshold 0.080 m/s^2, quiet window 360s
+12:26:50.227 > [   355][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+12:26:50.227 > [health] no stored baselines, starting warm-up
+12:26:50.227 > [health] enabled, 1024-sample bursts at 1344 Hz
+12:26:50.227 > E (681) i2c.master: I2C transaction unexpected nack detected
+12:26:50.227 > E (681) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+12:26:50.227 > E (683) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+12:26:50.227 > [   373][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+12:26:50.227 > [power] fuel gauge ready
+12:26:50.227 > [power] motion wake active on GPIO1 (INT wire detected)
+12:26:50.227 > [power] expect roughly 2-3 years on a 2000mAh pack
+12:26:50.227 > [power] cold start, RTC state initialised
+12:26:50.227 > [power] wake #1 (power-on)
+12:26:50.227 > [power] rms 7.5732 thr 30.2928 floor 7.5732 state settling quiet 0s
+12:26:50.566 > [power] wifi up in 1204ms, rssi -58 dBm
+12:26:50.566 > [mqtt] connecting... failed rc=-2
+12:26:53.570 > [mqtt] discovery published
+12:26:53.570 > [power] battery 94% (4.14V)
+12:26:53.580 > [power] sleeping 900s (wake #1, virtual t=0s, wire=1, build 12:26:13)
+12:26:53.581 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

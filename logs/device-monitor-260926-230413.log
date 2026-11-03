@@ -1,0 +1,19 @@
+23:04:14.844 > failed rc=-2
+23:04:14.845 > [ota] running from slot app0
+23:04:14.849 > [mqtt] connecting... failed rc=-2
+23:04:17.854 > [net] https://192.168.0.126/  (fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2)
+23:04:18.848 > [mqtt] connecting... failed rc=-2
+23:04:26.848 > [mqtt] connecting... E (20784) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x7780
+23:04:28.880 > E (20785) esp_https_server: esp_tls_create_server_session failed, 0x7780
+23:04:28.885 > E (20787) httpd: httpd_accept_conn: session creation failed
+23:04:29.035 > E (20941) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x7780
+23:04:29.036 > E (20941) esp_https_server: esp_tls_create_server_session failed, 0x7780
+23:04:29.042 > E (20943) httpd: httpd_accept_conn: session creation failed
+23:04:29.850 > failed rc=-2
+23:04:37.872 > [state] idle (rms 0.072, thr 0.171, floor 0.049)
+23:04:42.849 > [mqtt] connecting... failed rc=-2
+23:05:14.850 > [mqtt] connecting... failed rc=-2
+23:05:44.974 > [state] starting (rms 0.255, thr 0.192, floor 0.048)
+23:06:14.852 > [mqtt] connecting... failed rc=-2
+23:06:31.934 > [state] idle (rms 0.058, thr 0.192, floor 0.048)
+23:07:17.854 > [mqtt] connecting... failed rc=-2

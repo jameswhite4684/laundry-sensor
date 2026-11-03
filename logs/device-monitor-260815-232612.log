@@ -1,0 +1,6 @@
+23:26:12.503 > [power] rms 0.1989 thr 0.7954 floor 0.1989 state settling quiet 0s
+23:26:13.691 > [power] wifi up in 1187ms, rssi -60 dBm
+23:26:13.691 > [mqtt] connecting... failed rc=-2
+23:26:16.695 > [mqtt] discovery published
+23:26:16.695 > [power] battery 109% (4.14V)
+23:26:16.735 > [power] sleeping 120s (wake #1, virtual t=0s)

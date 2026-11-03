@@ -1,0 +1,38 @@
+21:27:50.170 > E (275) esp_core_dump_flash: No core dump partition found!
+21:27:50.171 > E (275) esp_core_dump_flash: No core dump partition found!
+21:27:50.486 > 
+21:27:50.487 > === Laundry Sensor 1.2.0 ===
+21:27:50.488 > [cfg] settings loaded, configured=yes
+21:27:50.488 > [cfg] device id f64a80
+21:27:50.488 > [   319][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+21:27:50.496 > [log] 5120 records capacity, 0 written so far
+21:27:50.500 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+21:27:50.502 > [prov] attestation: ok
+21:27:50.502 > 
+21:27:50.502 >   ---- PRINT THIS ON THE UNIT LABEL ----
+21:27:50.502 >    Setup network : drumwise-setup-f64a80
+21:27:50.502 >    Setup password: 4sfn2zv8qcd28wr7
+21:27:50.502 >   --------------------------------------
+21:27:50.502 > 
+21:27:50.517 > [accel] LIS3DH ready, +/-4g @ 50Hz
+21:27:50.517 > [cfg] dryer preset
+21:27:50.517 > [cfg] threshold 0.080 m/s^2, quiet window 360s
+21:27:50.518 > [   349][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+21:27:50.525 > [health] no stored baselines, starting warm-up
+21:27:50.526 > [health] enabled, 1024-sample bursts at 1344 Hz
+21:27:50.526 > E (674) i2c.master: I2C transaction unexpected nack detected
+21:27:50.528 > E (674) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+21:27:50.535 > E (675) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+21:27:50.544 > [   366][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+21:27:50.556 > [power] fuel gauge ready
+21:27:50.859 > [power] no INT wire on GPIO1 -- timer polling only
+21:27:50.860 > [power] this works fine; expect ~5 months on a 2000mAh pack.
+21:27:50.860 > [power] solder LIS3DH INT to that pin for ~2-3 years instead.
+21:27:50.860 > [power] cold start, RTC state initialised
+21:27:50.860 > [power] wake #1 (power-on)
+21:27:51.610 > [power] rms 1.9132 thr 7.6528 floor 1.9132 state settling quiet 0s
+21:27:52.805 > [power] wifi up in 1194ms, rssi -57 dBm
+21:27:52.805 > [mqtt] connecting... failed rc=-2
+21:27:55.809 > [mqtt] discovery published
+21:27:55.810 > [power] battery 103% (4.14V)
+21:27:55.819 > [power] sleeping 120s (wake #1, virtual t=0s)

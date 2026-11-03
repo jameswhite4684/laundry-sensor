@@ -1,0 +1,5 @@
+19:11:40.940 > [power] WARNING: no plausible accel reading before burst [st00 xl00 xh00 yl00 yh00 zlC0 zhFF]
+19:11:41.691 > [power] rms 0.0000 thr 0.0800 floor 0.0000 state settling quiet 0s
+19:11:41.692 > [wake] #3 motion src26 (m2/t0) fw 1.9.0 mode 1 dryer thr 0.080 quiet 180s ntfy
+19:11:41.723 > [power] sleeping 900s (wake #3, virtual t=14s, wire=1, build 19:11:15)
+19:11:41.724 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

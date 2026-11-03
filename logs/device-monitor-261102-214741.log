@@ -1,0 +1,190 @@
+21:47:41.819 > 
+21:47:41.819 > === Laundry Sensor 1.15.0 ===
+21:47:41.819 > ---- hourly history (oldest first) ----
+21:47:41.820 > [hr 246] +60m motion 0 timer 4 peak 0.111 batt 80% 4028mV
+21:47:41.820 > [hr 247] +60m motion 0 timer 4 peak 0.088 batt 90% 4105mV
+21:47:41.821 > [hr 248] +60m motion 0 timer 4 peak 0.093 batt 100% 4200mV
+21:47:41.821 > [hr 249] +60m motion 0 timer 4 peak 0.074 batt 100% 4207mV
+21:47:41.821 > [hr 250] +60m motion 0 timer 4 peak 0.077 batt 100% 4193mV
+21:47:41.822 > [hr 251] +60m motion 0 timer 4 peak 0.112 batt 100% 4191mV
+21:47:41.824 > [hr 252] +60m motion 0 timer 4 peak 0.068 batt 100% 4190mV
+21:47:41.824 > [hr 253] +60m motion 0 timer 4 peak 0.068 batt 100% 4188mV
+21:47:41.824 > [hr 254] +60m motion 0 timer 4 peak 0.054 batt 100% 4188mV
+21:47:41.824 > [hr 255] +60m motion 0 timer 4 peak 0.072 batt 100% 4187mV
+21:47:41.825 > [hr 256] +60m motion 0 timer 4 peak 0.071 batt 100% 4186mV
+21:47:41.826 > [hr 257] +60m motion 0 timer 4 peak 0.090 batt 100% 4185mV
+21:47:41.826 > [hr 258] +60m motion 0 timer 4 peak 0.071 batt 100% 4185mV
+21:47:41.827 > [hr 259] +60m motion 0 timer 4 peak 0.067 batt 100% 4185mV
+21:47:41.827 > [hr 260] +60m motion 0 timer 4 peak 0.050 batt 100% 4185mV
+21:47:41.828 > [hr 261] +60m motion 3 timer 4 peak 0.072 batt 100% 4183mV
+21:47:41.829 > [hr 262] +60m motion 5 timer 1 peak 0.097 batt 99% 4177mV
+21:47:41.829 > [hr 263] +60m motion 0 timer 4 peak 0.075 batt 99% 4175mV
+21:47:41.830 > [hr 264] +60m motion 0 timer 4 peak 0.094 batt 98% 4172mV
+21:47:41.830 > [hr 265] +71m motion 1 timer 4 peak 0.084 batt 98% 4170mV
+21:47:41.830 > [hr 266] +60m motion 0 timer 4 peak 0.068 batt 97% 4166mV
+21:47:41.831 > [hr 267] +60m motion 0 timer 4 peak 0.076 batt 97% 4165mV
+21:47:41.831 > [hr 268] +60m motion 0 timer 4 peak 0.063 batt 97% 4162mV
+21:47:41.831 > [hr 269] +60m motion 0 timer 4 peak 0.081 batt 97% 4160mV
+21:47:41.833 > [hr 270] +60m motion 0 timer 4 peak 0.051 batt 96% 4157mV
+21:47:41.833 > [hr 271] +60m motion 0 timer 4 peak 0.065 batt 96% 4155mV
+21:47:41.833 > [hr 272] +60m motion 0 timer 4 peak 0.060 batt 96% 4153mV
+21:47:41.833 > [hr 273] +60m motion 0 timer 4 peak 0.053 batt 96% 4152mV
+21:47:41.834 > [hr 274] +60m motion 0 timer 4 peak 0.093 batt 95% 4148mV
+21:47:41.834 > [hr 275] +61m motion 0 timer 4 peak 0.072 batt 95% 4150mV
+21:47:41.834 > [hr 276] +60m motion 0 timer 4 peak 0.077 batt 95% 4146mV
+21:47:41.836 > [hr 277] +60m motion 0 timer 4 peak 0.056 batt 95% 4145mV
+21:47:41.837 > [hr 278] +65m motion 2 timer 3 peak 0.058 batt 94% 4143mV
+21:47:41.837 > [hr 279] +60m motion 0 timer 4 peak 0.052 batt 94% 4141mV
+21:47:41.838 > [hr 280] +60m motion 0 timer 4 peak 0.087 batt 94% 4140mV
+21:47:41.838 > [hr 281] +67m motion 1 timer 4 peak 0.075 batt 94% 4137mV
+21:47:41.838 > [hr 282] +60m motion 0 timer 4 peak 0.079 batt 94% 4137mV
+21:47:41.839 > [hr 283] +60m motion 0 timer 4 peak 0.068 batt 93% 4133mV
+21:47:41.839 > [hr 284] +60m motion 0 timer 4 peak 0.104 batt 93% 4131mV
+21:47:41.840 > [hr 285] +68m motion 3 timer 4 peak 0.108 batt 93% 4131mV
+21:47:41.841 > [hr 286] +60m motion 0 timer 4 peak 0.092 batt 93% 4130mV
+21:47:41.841 > [hr 287] +60m motion 0 timer 4 peak 0.085 batt 93% 4127mV
+21:47:41.842 > [hr 288] +60m motion 0 timer 4 peak 0.098 batt 92% 4126mV
+21:47:41.842 > [hr 289] +60m motion 0 timer 4 peak 0.064 batt 92% 4125mV
+21:47:41.843 > [hr 290] +60m motion 0 timer 4 peak 0.084 batt 92% 4123mV
+21:47:41.843 > [hr 291] +60m motion 0 timer 4 peak 0.066 batt 92% 4121mV
+21:47:41.844 > [hr 292] +60m motion 0 timer 4 peak 0.064 batt 92% 4120mV
+21:47:41.844 > [hr 293] +60m motion 0 timer 4 peak 0.053 batt 91% 4120mV
+21:47:41.844 > [hr 294] +60m motion 0 timer 4 peak 0.105 batt 91% 4117mV
+21:47:41.844 > [hr 295] +60m motion 0 timer 4 peak 0.048 batt 91% 4115mV
+21:47:41.846 > [hr 296] +60m motion 0 timer 4 peak 0.066 batt 91% 4115mV
+21:47:41.846 > [hr 297] +60m motion 0 timer 4 peak 0.078 batt 91% 4112mV
+21:47:41.846 > [hr 298] +60m motion 0 timer 4 peak 0.100 batt 91% 4111mV
+21:47:41.848 > [hr 299] +60m motion 0 timer 4 peak 0.094 batt 90% 4110mV
+21:47:41.848 > [hr 300] +60m motion 0 timer 4 peak 0.063 batt 90% 4108mV
+21:47:41.848 > [hr 301] +74m motion 1 timer 4 peak 0.065 batt 90% 4108mV
+21:47:41.849 > [hr 302] +60m motion 0 timer 4 peak 0.071 batt 90% 4103mV
+21:47:41.849 > [hr 303] +60m motion 0 timer 4 peak 0.073 batt 90% 4105mV
+21:47:41.850 > [hr 304] +60m motion 0 timer 4 peak 0.068 batt 89% 4102mV
+21:47:41.850 > [hr 305] +60m motion 0 timer 4 peak 0.085 batt 89% 4101mV
+21:47:41.850 > [hr 306] +60m motion 0 timer 4 peak 0.074 batt 89% 4100mV
+21:47:41.852 > [hr 307] +60m motion 0 timer 4 peak 0.086 batt 89% 4097mV
+21:47:41.852 > [hr 308] +62m motion 1 timer 4 peak 0.077 batt 89% 4098mV
+21:47:41.852 > [hr 309] +61m motion 1 timer 4 peak 0.071 batt 88% 4097mV
+21:47:41.853 > [hr 310] +60m motion 1 timer 3 peak 0.056 batt 88% 4094mV
+21:47:41.853 > [hr 311] +60m motion 0 timer 4 peak 0.095 batt 88% 4093mV
+21:47:41.855 > [hr 312] +60m motion 0 timer 4 peak 0.071 batt 88% 4093mV
+21:47:41.855 > [hr 313] +60m motion 0 timer 4 peak 0.088 batt 88% 4092mV
+21:47:41.856 > [hr 314] +60m motion 0 timer 4 peak 0.065 batt 88% 4088mV
+21:47:41.857 > [hr 315] +60m motion 0 timer 4 peak 0.098 batt 88% 4087mV
+21:47:41.857 > [hr 316] +60m motion 0 timer 4 peak 0.066 batt 87% 4086mV
+21:47:41.857 > [hr 317] +60m motion 0 timer 4 peak 0.052 batt 87% 4087mV
+21:47:41.857 > [hr 318] +60m motion 0 timer 4 peak 0.074 batt 87% 4086mV
+21:47:41.858 > [hr 319] +60m motion 0 timer 4 peak 0.054 batt 87% 4085mV
+21:47:41.859 > [hr 320] +60m motion 0 timer 4 peak 0.062 batt 87% 4082mV
+21:47:41.859 > [hr 321] +60m motion 0 timer 4 peak 0.049 batt 87% 4081mV
+21:47:41.860 > [hr 322] +60m motion 0 timer 4 peak 0.057 batt 87% 4080mV
+21:47:41.860 > [hr 323] +60m motion 0 timer 4 peak 0.050 batt 87% 4078mV
+21:47:41.860 > [hr 324] +60m motion 0 timer 4 peak 0.064 batt 86% 4080mV
+21:47:41.862 > [hr 325] +60m motion 0 timer 4 peak 0.048 batt 86% 4077mV
+21:47:41.862 > [hr 326] +60m motion 0 timer 4 peak 0.068 batt 86% 4076mV
+21:47:41.863 > [hr 327] +60m motion 0 timer 4 peak 0.088 batt 86% 4074mV
+21:47:41.863 > [hr 328] +60m motion 0 timer 4 peak 0.088 batt 86% 4074mV
+21:47:41.863 > [hr 329] +60m motion 0 timer 4 peak 0.074 batt 86% 4072mV
+21:47:41.864 > [hr 330] +60m motion 0 timer 4 peak 0.090 batt 86% 4072mV
+21:47:41.864 > [hr 331] +60m motion 0 timer 4 peak 0.052 batt 86% 4071mV
+21:47:41.867 > [hr 370] +60m motion 5 timer 3 peak 1.412 batt 16% 3718mV
+21:47:41.869 > [hr 371] +60m motion 0 timer 4 peak 0.138 batt 37% 3787mV
+21:47:41.870 > [hr 372] +60m motion 0 timer 4 peak 0.101 batt 63% 3890mV
+21:47:41.870 > [hr 373] +60m motion 0 timer 4 peak 0.093 batt 72% 3957mV
+21:47:41.870 > ---- end of hourly history ----
+21:47:41.870 > 
+21:47:41.870 > ---- retained log from previous wakes ----
+21:47:41.872 > === Laundry Sensor 1.15.0 ===
+21:47:41.872 > [cfg] settings loaded, configured=yes
+21:47:41.872 > [cfg] device id f64a80
+21:47:41.872 > [prov] attestation: ok
+21:47:41.872 > 
+21:47:41.872 >   ---- PRINT THIS ON THE UNIT LABEL ----
+21:47:41.872 >    Setup network : drumwise-setup-f64a80
+21:47:41.872 >    Setup password: 4sfn2zv8qcd28wr7
+21:47:41.872 >   --------------------------------------
+21:47:41.872 > 
+21:47:41.872 > [i2c] QT rail ENABLED on GPIO20
+21:47:41.872 > [accel] LIS3DH ready, +/-4g @ 50Hz
+21:47:41.872 > [thermal] channel ok, 0 counts (relative, not degrees)  [cfg=C0 ctrl4=98 hi=0]
+21:47:41.872 > [power] fuel gauge implausible: 0.00V -- ignoring it
+21:47:41.872 > [power] fuel gauge not found (check I2C 0x36)
+21:47:41.873 > [cfg] power mode 1 (battery, deep sleep)
+21:47:41.873 > [cfg] dryer preset
+21:47:41.873 > [alert] delivery: ntfy
+21:47:41.873 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+21:47:41.873 > [health] restored baselines, 25 cycles learned
+21:47:41.873 > [health] enabled, 1024-sample bursts at 1344 Hz
+21:47:41.873 > [power] motion wake active on GPIO1 (INT wire detected)
+21:47:41.875 > [power] expect roughly 2-3 years on a 2000mAh pack
+21:47:41.875 > [power] cold start, RTC state initialised
+21:47:41.875 > [power] wake #1 (power-on)
+21:47:41.875 > [burst] 0 x=0.0981 y=0.5099 z=9.3555 mag=9.3699 ok
+21:47:41.875 > [burst] 0 x=0.0981 y=0.5099 z=9.3555 mag=9.3699 dev=0.0000
+21:47:41.875 > [burst] 1 x=0.0785 y=0.5099 z=9.5517 mag=9.5656 ok
+21:47:41.875 > [burst] 1 x=0.0785 y=0.5099 z=9.5517 mag=9.5656 dev=0.1953
+21:47:41.875 > [burst] 2 x=0.0981 y=0.5884 z=9.6497 mag=9.6682 ok
+21:47:41.875 > [burst] 2 x=0.0981 y=0.5884 z=9.6497 mag=9.6682 dev=0.2972
+21:47:41.875 > [burst] 3 x=0.0588 y=0.6080 z=9.6890 mag=9.7082 ok
+21:47:41.875 > [burst] 3 x=0.0588 y=0.6080 z=9.6890 mag=9.7082 dev=0.3366
+21:47:41.875 > [burst] 4 x=0.0981 y=0.6080 z=9.7282 mag=9.7477 ok
+21:47:41.875 > [burst] 4 x=0.0981 y=0.6080 z=9.7282 mag=9.7477 dev=0.3753
+21:47:41.875 > [burst] 5 x=0.0981 y=0.6080 z=9.8067 mag=9.8260 ok
+21:47:41.875 > [burst] 5 x=0.0981 y=0.6080 z=9.8067 mag=9.8260 dev=0.4527
+21:47:41.876 > [burst] 6 x=0.1373 y=0.5688 z=9.7282 mag=9.7458 ok
+21:47:41.876 > [burst] 6 x=0.1373 y=0.5688 z=9.7282 mag=9.7458 dev=0.3718
+21:47:41.876 > [burst] 7 x=0.1569 y=0.5884 z=9.7086 mag=9.7277 ok
+21:47:41.876 > [burst] 7 x=0.1569 y=0.5884 z=9.7086 mag=9.7277 dev=0.3529
+21:47:41.877 > [wake] #1 power-on src65 (m0/t0) fw 1.15.0 mode 1 dryer thr 1.612 quiet 180s ntfy
+21:47:41.877 > === Laundry Sensor 1.15.0 ===
+21:47:41.877 > ---- end of retained log ----
+21:47:41.877 > 
+21:47:41.878 > [cfg] settings loaded, configured=yes
+21:47:41.878 > [cfg] device id f64a80
+21:47:41.878 > [log] 5120 records capacity, 25 written so far
+21:47:41.882 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+21:47:41.882 > [prov] attestation: ok
+21:47:41.948 > [prov] version floor raised to 1015000
+21:47:41.948 > 
+21:47:41.948 >   ---- PRINT THIS ON THE UNIT LABEL ----
+21:47:41.948 >    Setup network : drumwise-setup-f64a80
+21:47:41.948 >    Setup password: 4sfn2zv8qcd28wr7
+21:47:41.948 >   --------------------------------------
+21:47:41.948 > 
+21:47:41.948 > [i2c] QT rail left OFF (QT_RAIL_ENABLE 0) on GPIO20
+21:47:41.958 > [i2c] scan: 0x18 0x36   (expect 0x18 accel, 0x36 fuel gauge)
+21:47:41.992 > [accel] LIS3DH ready, +/-4g @ 50Hz
+21:47:42.126 > [thermal] channel ok, 0 counts (relative, not degrees)  [cfg=C0 ctrl4=98 hi=0]
+21:47:42.128 > [power] fuel gauge implausible: 0.00V -- ignoring it
+21:47:42.128 > [power] fuel gauge not found (check I2C 0x36)
+21:47:42.128 > [cfg] power mode 1 (battery, deep sleep)
+21:47:42.128 > [cfg] dryer preset
+21:47:42.128 > [alert] delivery: ntfy
+21:47:42.130 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+21:47:42.130 > [health] restored baselines, 25 cycles learned
+21:47:42.130 > [health] enabled, 1024-sample bursts at 1344 Hz
+21:47:42.188 > [power] motion wake active on GPIO1 (INT wire detected)
+21:47:42.189 > [power] expect roughly 2-3 years on a 2000mAh pack
+21:47:42.189 > [power] cold start, RTC state initialised
+21:47:42.189 > [power] wake #1 (power-on)
+21:47:42.238 > [burst] 0 x=-0.0196 y=0.5884 z=9.7674 mag=9.7851 ok
+21:47:42.250 > [burst] 0 x=-0.0196 y=0.5884 z=9.7674 mag=9.7851 dev=0.0000
+21:47:42.258 > [burst] 1 x=0.0392 y=0.5688 z=9.8263 mag=9.8428 ok
+21:47:42.258 > [burst] 1 x=0.0392 y=0.5688 z=9.8263 mag=9.8428 dev=0.0575
+21:47:42.277 > [burst] 2 x=0.1177 y=0.5688 z=9.8067 mag=9.8238 ok
+21:47:42.278 > [burst] 2 x=0.1177 y=0.5688 z=9.8067 mag=9.8238 dev=0.0385
+21:47:42.298 > [burst] 3 x=0.0588 y=0.5884 z=9.7870 mag=9.8049 ok
+21:47:42.298 > [burst] 3 x=0.0588 y=0.5884 z=9.7870 mag=9.8049 dev=0.0195
+21:47:42.318 > [burst] 4 x=0.1177 y=0.6472 z=9.8067 mag=9.8287 ok
+21:47:42.318 > [burst] 4 x=0.1177 y=0.6472 z=9.8067 mag=9.8287 dev=0.0432
+21:47:42.338 > [burst] 5 x=0.0785 y=0.5884 z=9.8459 mag=9.8638 ok
+21:47:42.338 > [burst] 5 x=0.0785 y=0.5884 z=9.8459 mag=9.8638 dev=0.0781
+21:47:42.357 > [burst] 6 x=0.0588 y=0.5884 z=9.7870 mag=9.8049 ok
+21:47:42.358 > [burst] 6 x=0.0588 y=0.5884 z=9.7870 mag=9.8049 dev=0.0192
+21:47:42.378 > [burst] 7 x=0.0785 y=0.5884 z=9.8067 mag=9.8246 ok
+21:47:42.379 > [burst] 7 x=0.0785 y=0.5884 z=9.8067 mag=9.8246 dev=0.0389
+21:47:42.986 > [power] rms 0.0464 thr 0.1857 floor 0.0464 state settling quiet 0s
+21:47:42.988 > [wake] #1 power-on src65 (m0/t0) fw 1.15.0 mode 1 dryer thr 0.186 quiet 180s ntfy
+21:47:58.003 > [power] wifi timeout, will retry next wake
+21:47:58.033 > [power] sleeping 900s (wake #1, virtual t=0s, wire=1, build 21:47:30)
+21:47:58.035 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

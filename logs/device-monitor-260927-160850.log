@@ -1,0 +1,38 @@
+16:08:50.873 > E (276) esp_core_dump_flash: No core dump partition found!
+16:08:50.873 > E (276) esp_core_dump_flash: No core dump partition found!
+16:08:51.189 > 
+16:08:51.189 > === Laundry Sensor 1.3.0 ===
+16:08:51.189 > [cfg] settings loaded, configured=yes
+16:08:51.191 > [cfg] device id f64a80
+16:08:51.191 > [   319][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+16:08:51.199 > [log] 5120 records capacity, 0 written so far
+16:08:51.203 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+16:08:51.203 > [prov] attestation: ok
+16:08:51.204 > 
+16:08:51.204 >   ---- PRINT THIS ON THE UNIT LABEL ----
+16:08:51.204 >    Setup network : drumwise-setup-f64a80
+16:08:51.204 >    Setup password: 4sfn2zv8qcd28wr7
+16:08:51.204 >   --------------------------------------
+16:08:51.204 > 
+16:08:51.222 > [accel] LIS3DH ready, +/-4g @ 50Hz
+16:08:51.223 > [thermal] channel ok, -11 counts (relative, not degrees)
+16:08:51.223 > E (660) i2c.master: I2C transaction unexpected nack detected
+16:08:51.224 > E (660) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+16:08:51.231 > E (662) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+16:08:51.240 > [   360][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+16:08:51.252 > [power] fuel gauge ready
+16:08:51.253 > [cfg] dryer preset
+16:08:51.253 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+16:08:51.253 > [   381][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+16:08:51.261 > [health] no stored baselines, starting warm-up
+16:08:51.261 > [health] enabled, 1024-sample bursts at 1344 Hz
+16:08:51.319 > [power] motion wake active on GPIO1 (INT wire detected)
+16:08:51.319 > [power] expect roughly 2-3 years on a 2000mAh pack
+16:08:51.319 > [power] cold start, RTC state initialised
+16:08:51.319 > [power] wake #1 (power-on)
+16:08:52.071 > [power] rms 7.0291 thr 28.1163 floor 7.0291 state settling quiet 0s
+16:08:53.281 > [power] wifi up in 1208ms, rssi -73 dBm, bssid 3C:6A:D2:32:B2:5A ch 6
+16:08:53.281 > [mqtt] discovery skipped -- broker not connected
+16:08:53.284 > [power] battery 103% (4.21V)
+16:08:53.381 > [power] sleeping 900s (wake #1, virtual t=0s, wire=1, build 15:57:47)
+16:08:53.382 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

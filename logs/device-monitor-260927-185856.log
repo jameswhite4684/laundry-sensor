@@ -1,0 +1,4 @@
+[power] rms 2.1075 thr 9.9431 floor 2.4820 state idle quiet 0s
+18:58:56.829 > [wake] #10 fw 1.4.1 mode 1 dryer thr 9.928 quiet 180s ntfy
+18:58:56.889 > [power] sleeping 900s (wake #10, virtual t=38s, wire=1, build 18:58:06)
+18:58:56.890 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

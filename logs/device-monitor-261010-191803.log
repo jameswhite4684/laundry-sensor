@@ -1,0 +1,17 @@
+19:18:03.713 > E (559) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+19:18:03.721 > [   494][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+19:18:03.734 > [power] fuel gauge ready
+19:18:03.735 > [cfg] power mode 1 (battery, deep sleep)
+19:18:03.735 > [cfg] washer preset
+19:18:03.735 > [alert] delivery: ntfy + mqtt
+19:18:03.735 > [cfg] threshold 0.120 m/s^2, quiet window 360s
+19:18:03.735 > [   516][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+19:18:03.743 > [health] no stored baselines, starting warm-up
+19:18:03.743 > [health] enabled, 1024-sample bursts at 1344 Hz
+19:18:03.745 > [power] motion wake active on GPIO1 (INT wire detected)
+19:18:03.745 > [power] expect roughly 2-3 years on a 2000mAh pack
+19:18:03.745 > [power] wake #5 (motion)
+19:18:04.539 > [power] rms 0.6179 thr 1.6776 floor 0.4591 state idle quiet 0s
+19:18:04.541 > [wake] #5 motion src66 (m4/t0) fw 1.9.1 mode 1 washer thr 1.836 quiet 360s ntfy
+19:18:04.629 > [power] sleeping 900s (wake #5, virtual t=21s, wire=1, build 19:14:12)
+19:18:04.631 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)

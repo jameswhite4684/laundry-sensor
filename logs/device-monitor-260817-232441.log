@@ -1,0 +1,129 @@
+23:24:41.474 > 
+23:24:41.476 > === Laundry Sensor 1.2.0 ===
+23:24:41.476 > [cfg] settings loaded, configured=yes
+23:24:41.476 > [cfg] device id f55fa0
+23:24:41.477 > p:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+23:24:41.484 > [log] 5120 records capacity, 0 written so far
+23:24:41.488 > [cert] loaded, fingerprint 41:50:1E:57:EE:10:1F:8E:0D:3D:21:7F:91:98:9C:D3:9D:C9:BD:69:D5:EB:92:A6:A2:95:AA:40:F5:18:94:74
+23:24:41.488 > [prov] attestation: ok
+23:24:41.488 > 
+23:24:41.488 >   ---- PRINT THIS ON THE UNIT LABEL ----
+23:24:41.489 >    Setup network : drumwise-setup-f55fa0
+23:24:41.489 >    Setup password: crfp44kmbcq5mz8h
+23:24:41.489 >   --------------------------------------
+23:24:41.489 > 
+23:24:41.506 > [accel] LIS3DH ready, +/-4g @ 50Hz
+23:24:41.506 > [cfg] dryer preset
+23:24:41.506 > [cfg] threshold 0.080 m/s^2, quiet window 360s
+23:24:41.506 > [   354][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+23:24:41.514 > [health] no stored baselines, starting warm-up
+23:24:41.514 > [health] enabled, 1024-sample bursts at 1344 Hz
+23:24:41.515 > E (673) i2c.master: I2C transaction unexpected nack detected
+23:24:41.516 > E (673) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+23:24:41.522 > E (674) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+23:24:41.531 > [   371][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+23:24:41.544 > [power] fuel gauge ready
+23:24:41.645 > 
+23:24:41.646 >   ============== MOTION WAKE HOLD MODE ==============
+23:24:41.646 >    Interrupt is asserted and will stay asserted.
+23:24:41.646 >    Measure DC volts to GND at BOTH of these:
+23:24:41.646 >      1. the LIS3DH  INT  pad   (sensor end)
+23:24:41.646 >      2. the Feather A0 pin     (GPIO1, board end)
+23:24:41.646 >    Set MOTION_WAKE_HOLD 0 in config.h when finished.
+23:24:41.646 >   ===================================================
+23:24:41.647 > 
+23:24:41.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:24:43.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:24:45.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:24:47.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:24:49.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:24:51.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:24:53.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:24:55.646 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:24:57.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:24:59.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:01.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:03.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:05.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:07.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:09.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:11.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:13.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:15.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:17.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:19.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:21.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:23.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:25.648 > [hold] INT1_SRC=0x69 (IA=1)  GPIO1 reads low
+23:25:27.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:29.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:31.647 > [hold] INT1_SRC=0x65 (IA=1)  GPIO1 reads low
+23:25:33.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:25:35.648 > [hold] INT1_SRC=0x69 (IA=1)  GPIO1 reads low
+23:25:37.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:39.647 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:41.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:43.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:45.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:47.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:25:49.648 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:25:51.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:25:53.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:25:55.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:25:57.648 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:25:59.648 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:26:01.648 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:26:03.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:05.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:07.648 > [hold] INT1_SRC=0x65 (IA=1)  GPIO1 reads low
+23:26:09.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:11.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:13.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:15.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:17.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:19.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:26:21.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:26:23.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:26:25.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:27.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:29.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:31.649 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:26:33.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:35.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:37.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:39.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:41.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:26:43.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:26:45.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:47.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:49.648 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:51.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:53.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:55.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:57.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:26:59.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:27:01.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:27:03.650 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:27:05.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:27:07.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:27:09.649 > [hold] INT1_SRC=0x69 (IA=1)  GPIO1 reads low
+23:27:11.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:27:13.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:27:15.650 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:27:17.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads HIGH
+23:27:19.650 > [hold] INT1_SRC=0x69 (IA=1)  GPIO1 reads HIGH
+23:27:21.650 > [hold] INT1_SRC=0x69 (IA=1)  GPIO1 reads low
+23:27:23.650 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:25.648 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:27.649 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:27:29.650 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:31.650 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:33.650 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:35.650 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:37.649 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:39.649 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:41.650 > [hold] INT1_SRC=0x6A (IA=1)  GPIO1 reads low
+23:27:43.649 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:45.650 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:47.650 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low
+23:27:49.650 > [hold] INT1_SRC=0x66 (IA=1)  GPIO1 reads low

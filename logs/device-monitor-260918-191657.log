@@ -1,0 +1,31 @@
+19:16:57.510 > E (275) esp_core_dump_flash: No core dump partition found!
+19:16:57.510 > E (276) esp_core_dump_flash: No core dump partition found!
+19:16:57.820 > 
+19:16:57.821 > === Laundry Sensor 1.2.0 ===
+19:16:57.822 > [   313][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: settings NOT_FOUND
+19:16:57.829 > [cfg] settings defaulted, configured=no
+19:16:57.829 > [cfg] device id f4b83c
+19:16:57.830 > [   322][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+19:16:57.838 > [log] 5120 records capacity, 0 written so far
+19:16:57.842 > [cert] loaded, fingerprint 3A:FE:64:B1:E2:75:04:C4:9D:D7:25:F3:B6:5E:6D:80:B4:7E:9B:A7:07:37:D1:FD:A1:43:C1:54:DA:64:28:C6
+19:16:57.842 > [prov] attestation: ok
+19:16:57.842 > 
+19:16:57.842 >   ---- PRINT THIS ON THE UNIT LABEL ----
+19:16:57.842 >    Setup network : drumwise-setup-f4b83c
+19:16:57.842 >    Setup password: rtza82sfd3fxazkn
+19:16:57.842 >   --------------------------------------
+19:16:57.842 > 
+19:16:57.859 > [accel] LIS3DH ready, +/-4g @ 50Hz
+19:16:57.860 > E (662) i2c.master: I2C transaction unexpected nack detected
+19:16:57.860 > E (663) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+19:16:57.869 > E (664) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+19:16:57.878 > [   361][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+19:16:57.890 > [power] fuel gauge ready
+19:16:57.890 > [cfg] dryer preset
+19:16:57.890 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+19:16:58.291 > 
+19:16:58.295 > === SETUP MODE ===
+19:16:58.295 >   Join WiFi network : drumwise-setup-f4b83c
+19:16:58.295 >   Then open         : http://192.168.4.1
+19:16:58.295 >   (the page should open on its own)
+19:16:58.295 > 

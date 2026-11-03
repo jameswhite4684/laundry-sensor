@@ -1,0 +1,1064 @@
+// netserver.h - HTTPS maintenance server on the customer's own network.
+//
+// THE GAP THIS FILLS
+// ------------------
+// Every endpoint used to live in portal.h, which only runs in access-point mode,
+// which only happens when the device is unconfigured or someone is holding the
+// button. So DATA.md's third collection route --
+//
+//     python3 tools/fleet_collect.py --http 10.0.0.21 10.0.0.22 ...
+//
+// -- pointed at LAN addresses where nothing was listening. Collecting from sixty
+// laundromat units that way meant walking to each machine and holding a button,
+// which is exactly the manual labour the tool exists to remove.
+//
+// It also fixes iOS. An iPhone joining a network with no internet opens the
+// Captive Network Assistant, a stripped WebView where file uploads are unreliable
+// and downloads generally do not work at all. That breaks firmware upload and CSV
+// download on half the phones in existence. Once the device is on the customer's
+// real network, they use a real browser and both work.
+//
+// WHY THIS IS TLS AND THE PORTAL IS NOT
+// -------------------------------------
+// Not an inconsistency. The setup AP is WPA2, so that link is already encrypted,
+// and captive-portal detection REQUIRES plain HTTP -- iOS and Android probe
+// http:// URLs and a TLS listener would simply never trigger the pop-up.
+//
+// The customer's LAN is different: shared with guests, other IoT devices, and in
+// a laundromat possibly with the public. That is where TLS earns its place.
+//
+// WHY IT IS NOT ALWAYS RUNNING ON BATTERY
+// ---------------------------------------
+// A listening socket needs an awake radio, and a battery unit is asleep almost
+// all of its life -- that is the entire power budget in PARTS.md. So:
+//
+//   external power  -> server runs continuously
+//   battery         -> server runs during a maintenance window only
+//
+// MQTT remains the always-available path on battery, which is what DATA.md route 2
+// is for. This server is route 3, and route 3 was always the "site you can reach"
+// case.
+
+#pragma once
+
+#include <stdarg.h>  // the chunked page renderer in hIndex is variadic
+#include <stdint.h>
+
+namespace laundry {
+
+// How long the server stays up on battery after boot or a button press. Long
+// enough to fetch a 500 KB CSV over TLS on a slow link, short enough that leaving
+// a unit in maintenance does not flatten it overnight.
+static const uint32_t NETSERVER_WINDOW_MS = 10UL * 60UL * 1000UL;
+
+// Decide whether the server should be listening right now. Pulled out as a pure
+// function so the policy is testable without a radio -- getting this wrong in the
+// direction of "always on" silently destroys battery life, which is the failure
+// mode PARTS.md documents for the floating wake pin and is just as hard to spot.
+inline bool netServerShouldRun(bool onExternalPower, bool windowOpen,
+                               uint32_t nowMs, uint32_t windowOpenedMs) {
+  if (onExternalPower) return true;
+  if (!windowOpen) return false;
+  return (uint32_t)(nowMs - windowOpenedMs) < NETSERVER_WINDOW_MS;
+}
+
+// ---------------------------------------------------------------------------
+// Failed-login throttling
+//
+// WHY NOT A CAPTCHA
+// -----------------
+// It cannot work here. reCAPTCHA and friends need internet access and third-party
+// JavaScript; there is none on the setup access point, and requiring the customer's
+// browser to reach a third party contradicts the whole design. More basically,
+// CAPTCHA guards FORM submissions -- this is HTTP Digest, where the prompt is
+// browser chrome and cannot host a challenge.
+//
+// WHY NOT A LOCKOUT
+// -----------------
+// A lockout hands an attacker a denial-of-service: a few deliberate bad guesses
+// and the owner cannot get in either. Progressive delay costs an attacker the same
+// time without ever locking anyone out.
+//
+// WHAT THIS ACTUALLY BUYS
+// -----------------------
+// Very little, and that is worth being honest about. The password is 16 random
+// characters from a 31-symbol alphabet -- 79 bits -- and a TLS handshake on a C6
+// caps an attacker near two attempts a second. Online guessing was never viable.
+//
+// The real defence against brute force is AP_PASSWORD_LEN in settings.h. This is
+// defence in depth plus, more usefully, a log line: a burst of failures is how you
+// find out someone is trying.
+// ---------------------------------------------------------------------------
+
+// Typos are free. A customer mistyping a 16-character password twice is normal.
+static const uint32_t AUTH_FREE_ATTEMPTS = 3;
+static const uint32_t AUTH_THROTTLE_STEP_MS = 500;
+static const uint32_t AUTH_THROTTLE_MAX_MS = 5000;
+// Failures older than this are forgotten, so a customer who fumbled the password
+// last week does not start throttled today.
+static const uint32_t AUTH_DECAY_MS = 60000;
+
+inline uint32_t authThrottleMs(uint32_t consecutiveFailures) {
+  if (consecutiveFailures < AUTH_FREE_ATTEMPTS) return 0;
+  const uint32_t over = consecutiveFailures - AUTH_FREE_ATTEMPTS + 1;
+  const uint32_t d = over * AUTH_THROTTLE_STEP_MS;
+  return d > AUTH_THROTTLE_MAX_MS ? AUTH_THROTTLE_MAX_MS : d;
+}
+
+// Forget stale failures. Unsigned subtraction so this survives the millis()
+// rollover a mains-powered unit hits every 49 days.
+inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
+                                  uint32_t lastFailMs) {
+  if (failures == 0) return 0;
+  return (uint32_t)(nowMs - lastFailMs) > AUTH_DECAY_MS ? 0 : failures;
+}
+
+}  // namespace laundry
+
+#ifdef ARDUINO
+
+#include <Arduino.h>
+#include <WiFi.h>
+#include <esp_https_server.h>
+#include <esp_random.h>
+
+#include "config.h"
+// detector.h for State and stateName(): the live vibration readout in
+// /api/status reports both. netserver.h did not include it before, because
+// nothing here had ever needed to know what the machine was doing.
+#include "detector.h"
+#include "diag.h"
+#include "digest.h"
+#include "font_subset.h"
+#include "logo.h"
+#include "ota.h"
+#include "settings_api.h"
+#include "status.h"
+#include "settings.h"
+#include "webcert.h"
+#if DATALOG_ENABLED
+#include "datalog.h"
+#endif
+#if OTA_ENABLED
+#include <Update.h>
+#endif
+
+namespace laundry {
+
+class NetServer {
+ public:
+  void setCert(WebCert* c) { cert_ = c; }
+#if DATALOG_ENABLED
+  void setDataLog(DataLog* dl) { log_ = dl; }
+#endif
+  void setPrefs(Preferences* p) { prefs_ = p; }
+  void setBatteryPct(int pct) { batteryPct_ = pct; }
+
+  // Polled and cleared by loop(). Public for the same reason portal.h's
+  // equivalent is: the send has to happen outside the request handler.
+  volatile bool testRequested_ = false;
+
+  // LIVE VIBRATION, mirrored from the sample loop exactly as portal.h does.
+  //
+  // Added 27 Sep 2026, after DW-01 sat on a running dryer through two complete
+  // cycles and recorded nothing. There was no evidence to work from: no records,
+  // no baselines, and a status endpoint that reported the threshold but never
+  // what the machine was actually producing against it.
+  //
+  // The portal has had this since the beginning, for calibration -- but the
+  // portal needs a button inside a sealed case, and the LAN server is the only
+  // surface reachable while a unit is bolted to an appliance. So the one
+  // measurement that distinguishes "threshold too high" from "not coupling" from
+  // "not waking" lived on the one interface you cannot use in the field.
+  void updateLive(float rms, float threshold, laundry::State state,
+                  uint32_t quietSec) {
+    rms_ = rms;
+    thr_ = threshold;
+    state_ = state;
+    quiet_ = quietSec;
+  }
+  void setAttested(bool ok) { attested_ = ok; }
+
+  bool running() const { return handle_ != nullptr; }
+
+  // Opens the battery-mode maintenance window. On external power the server is
+  // already up and this is a no-op.
+  void openWindow(uint32_t nowMs) {
+    windowOpen_ = true;
+    windowOpenedMs_ = nowMs;
+  }
+
+  bool start() {
+    if (handle_) return true;
+    if (!cert_ || !cert_->ready()) {
+      // Deliberately refuse rather than fall back to plaintext. A silent
+      // downgrade to HTTP would serve the log and accept firmware uploads with no
+      // encryption at all, and nothing in the UI would say so.
+      Serial.println("[net] no certificate, refusing to start (no HTTP fallback)");
+      return false;
+    }
+
+    newNonce();
+    // The only text the customer reads inside the browser's sign-in dialog,
+    // shown as: The site says: "<realm>". Must identify who is asking.
+    snprintf(realm_, sizeof(realm_), "drumwise %s", deviceId());
+
+    httpd_ssl_config_t conf = HTTPD_SSL_CONFIG_DEFAULT();
+    const char* pem = cert_->certPem();
+    const char* key = cert_->keyPem();
+    conf.servercert = (const uint8_t*)pem;
+    conf.servercert_len = strlen(pem) + 1;
+    conf.prvtkey_pem = (const uint8_t*)key;
+    conf.prvtkey_len = strlen(key) + 1;
+    // 7 endpoints are registered with every feature flag on. Headroom is cheap
+    // (a few bytes per slot) and running exactly at the limit means the next
+    // endpoint added silently 404s -- see reg() below.
+    conf.httpd.max_uri_handlers = 12;
+    conf.httpd.stack_size = 10240;  // TLS handshake needs the room
+    conf.httpd.lru_purge_enable = true;
+
+    const esp_err_t r = httpd_ssl_start(&handle_, &conf);
+    if (r != ESP_OK) {
+      Serial.printf("[net] httpd_ssl_start failed: %d\n", (int)r);
+      handle_ = nullptr;
+      return false;
+    }
+
+    reg("/", HTTP_GET, hIndex);
+    reg("/logo.svg", HTTP_GET, hLogo);
+    reg("/f.woff", HTTP_GET, hFont);
+    reg("/favicon.ico", HTTP_GET, hFavicon);
+    reg("/api/status", HTTP_GET, hStatus);
+    // Settings WRITES over the LAN. Until 26 Sep 2026 these lived only on the
+    // AP portal, so a unit could be diagnosed remotely and then only fixed by
+    // walking to it and holding a button -- which on a bonded case is sealed
+    // inside, and on a mains unit is absurd. Same writer as the portal, see
+    // settings_api.h.
+    reg("/api/save", HTTP_POST, hSave);
+    reg("/api/diag.txt", HTTP_GET, hDiag);
+    reg("/api/test", HTTP_POST, hTest);
+#if DATALOG_ENABLED
+    reg("/api/log.csv", HTTP_GET, hLogCsv);
+#endif
+#if OTA_ENABLED
+    reg("/api/update", HTTP_POST, hUpdate);
+#endif
+
+    Serial.printf("[net] https://%s/  (fingerprint %s)\n",
+                  WiFi.localIP().toString().c_str(), cert_->fingerprint());
+    return true;
+  }
+
+  void stop() {
+    if (!handle_) return;
+    httpd_ssl_stop(handle_);
+    handle_ = nullptr;
+    Serial.println("[net] maintenance window closed, server stopped");
+  }
+
+  // Call from loop(). Starts and stops according to the policy above.
+  void tick(bool onExternalPower, uint32_t nowMs) {
+    const bool want =
+        netServerShouldRun(onExternalPower, windowOpen_, nowMs, windowOpenedMs_);
+    if (want && !handle_) {
+      start();
+    } else if (!want && handle_) {
+      windowOpen_ = false;
+      stop();
+    }
+    // Roll the nonce periodically so a captured exchange has a limited life.
+    // Clients simply re-authenticate; browsers do this without prompting.
+    if (handle_ && (uint32_t)(nowMs - nonceMs_) > 300000UL) newNonce();
+  }
+
+ private:
+  // The return value is checked, and that is not defensive boilerplate.
+  //
+  // httpd_register_uri_handler fails with ESP_ERR_HTTPD_HANDLERS_FULL once
+  // conf.httpd.max_uri_handlers is reached, and the failure is otherwise
+  // completely silent: the server starts, every earlier endpoint works, and the
+  // last one registered simply 404s. Adding /f.woff took this to 7 of 8, so the
+  // next endpoint added without raising the cap is the one that vanishes -- and
+  // it would look like a browser or routing problem, not a config limit.
+  void reg(const char* uri, httpd_method_t m, esp_err_t (*fn)(httpd_req_t*)) {
+    httpd_uri_t u = {};
+    u.uri = uri;
+    u.method = m;
+    u.handler = fn;
+    u.user_ctx = this;
+    const esp_err_t r = httpd_register_uri_handler(handle_, &u);
+    if (r != ESP_OK) {
+      Serial.printf("[net] FAILED to register %s (%s) -- raise "
+                    "conf.httpd.max_uri_handlers\n", uri, esp_err_to_name(r));
+    }
+  }
+
+  void newNonce() {
+    static const char* hex = "0123456789abcdef";
+    for (int i = 0; i < 32; ++i) nonce_[i] = hex[esp_random() & 0x0F];
+    nonce_[32] = '\0';
+    nonceMs_ = millis();
+  }
+
+  // ---- authentication ----------------------------------------------------
+
+  // Returns true if the request carried valid credentials. Otherwise it has
+  // already sent the 401 challenge and the caller must return immediately.
+  static bool authOk(httpd_req_t* req) {
+    NetServer* self = (NetServer*)req->user_ctx;
+    char hdr[512];
+    const esp_err_t got =
+        httpd_req_get_hdr_value_str(req, "Authorization", hdr, sizeof(hdr));
+    const uint32_t now = millis();
+    self->authFails_ =
+        authDecayFailures(self->authFails_, now, self->lastAuthFailMs_);
+
+    if (got == ESP_OK) {
+      const char* method = (req->method == HTTP_POST) ? "POST" : "GET";
+      if (digestVerify(hdr, method, NETSERVER_USER, self->realm_, apPassword(),
+                       self->nonce_)) {
+        self->authFails_ = 0;
+        return true;
+      }
+      ++self->authFails_;
+      self->lastAuthFailMs_ = now;
+      const uint32_t wait = authThrottleMs(self->authFails_);
+      // The log line is the point. A burst of these is how the owner finds out
+      // somebody is trying, and there is nowhere else that would surface it.
+      Serial.printf("[net] auth FAILED (%lu consecutive), delaying %lu ms\n",
+                    (unsigned long)self->authFails_, (unsigned long)wait);
+      if (wait) delay(wait);
+    }
+    self->challenge(req);
+    return false;
+  }
+
+  // The sign-in dialog itself is browser chrome and cannot be styled -- that is
+  // deliberate on the browsers' part, so a page cannot forge a credential
+  // prompt. Two things around it ARE ours, and both were unbranded:
+  //
+  //   1. The REALM string. It is the only text the customer reads inside the
+  //      dialog, rendered as: The site says: "<realm>". It said "laundry-a4b3c2",
+  //      which tells them nothing about who is asking for their password.
+  //
+  //   2. The 401 BODY. Browsers render it if the customer dismisses the dialog,
+  //      so it is the "you did not sign in" screen. It was the bare string
+  //      "Authentication required", which reads like a server error rather than
+  //      a recoverable step.
+  void challenge(httpd_req_t* req) {
+    char wa[192];
+    snprintf(wa, sizeof(wa),
+             "Digest realm=\"%s\", qop=\"auth\", nonce=\"%s\", opaque=\"%s\"",
+             realm_, nonce_, deviceId());
+    httpd_resp_set_status(req, "401 Unauthorized");
+    httpd_resp_set_hdr(req, "WWW-Authenticate", wa);
+    httpd_resp_set_type(req, "text/html");
+
+    char* body = (char*)malloc(3072);
+    if (!body) {
+      httpd_resp_sendstr(req, "Authentication required");
+      return;
+    }
+    char sub[64];
+    snprintf(sub, sizeof(sub), "Device %s &middot; sign in", deviceId());
+    snprintf(body, 3072,
+      "<!doctype html><meta name=viewport content=\"width=device-width,"
+      "initial-scale=1\"><title>Sign in &middot; drumwise</title><style>"
+      BRAND_CSS
+      "fieldset{border:1px solid var(--l);border-radius:12px;background:var(--c);"
+      "margin:0 0 14px;padding:12px 15px 15px}"
+      "legend{font-size:12px;color:var(--m);padding:0 6px}"
+      "p{margin:0 0 9px}.h{font-size:13px;color:var(--m);margin:6px 0 0}"
+      "a.btn{display:block;width:100%%;text-align:center;text-decoration:none;"
+      "font-size:15px;padding:12px;border-radius:8px;background:#284561;"
+      "color:#fff;font-weight:500;margin:10px 0 0}"
+      "code{font-size:13px;background:var(--bg);padding:2px 5px;"
+      "border-radius:4px}</style>"
+      "<div class=w>" BRAND_HEADER
+      "<fieldset><legend>Sign in required</legend>"
+      "<p>Your browser asked for a username and password. Enter them to reach "
+      "this sensor.</p>"
+      "<p>Username is <code>admin</code>. The password is printed on the "
+      "device label &mdash; the same one you used to join its setup network.</p>"
+      "<a class=btn href=\"/\">Try again</a>"
+      "<p class=h>Nothing was sent. Your password is never transmitted, even "
+      "when you do sign in.</p></fieldset>" BRAND_FOOTER "</div>", sub);
+    httpd_resp_sendstr(req, body);
+    free(body);
+  }
+
+  // ---- handlers ----------------------------------------------------------
+
+  // THE UPLOAD FORM IS THE POINT OF THIS PAGE.
+  //
+  // /api/update is POST-only and takes the firmware as a RAW body. Without a
+  // form here, no browser could reach it -- which would have left the whole
+  // server failing at the one job it was added to do, since the justification
+  // was that an iPhone's captive-portal browser cannot upload files.
+  //
+  // The upload is driven by XHR rather than a plain <form>. A form would send
+  // multipart/form-data, and the handler would take the MIME boundary and
+  // headers to be the start of the firmware image. The signature check would
+  // catch it, so this is a usability bug rather than a security one -- but it
+  // would present as "every update I try is corrupt".
+  static esp_err_t hIndex(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    const int batt = self->batteryPct_;
+    char battStr[16];
+    if (batt < 0) snprintf(battStr, sizeof(battStr), "USB");
+    else snprintf(battStr, sizeof(battStr), "%d%%", batt);
+
+    // Device name FIRST in the title, brand second. Tabs truncate from the right,
+    // and the customer's problem is telling two drumwise tabs apart -- so "Dryer
+    // - drumwise" is useful where "drumwise Laundry Sensor - Dryer" truncates to
+    // exactly the part they already knew.
+    const char* nm =
+        settings.nodeName[0] ? settings.nodeName : "drumwise sensor";
+
+    // HTML-ESCAPE THE NAME. It is customer-supplied text and it is now rendered
+    // in four places on this page: the <title>, the header subtitle, a text node
+    // and an input's value attribute.
+    //
+    // applySettings() strips " \ and control characters, because those would
+    // break the JSON status payload it also lands in -- but NOT < > &, which are
+    // harmless in JSON and are not harmless here. A machine named `Tom & Jo's`
+    // was already rendering wrong before the input existed; `<b` would have
+    // broken the layout outright. Escaping here rather than in applySettings
+    // keeps the stored value the one the customer typed.
+    //
+    // Six bytes out per byte in, worst case.
+    char nmEsc[160], ntEsc[160], mhEsc[160], muEsc[160];
+    htmlEsc(nm, nmEsc, sizeof(nmEsc));
+    // The ntfy topic, broker address and username are customer-supplied too, and
+    // they are now rendered into value="" attributes on this page. The name was
+    // escaped from the day it went in; these three were added later and went
+    // straight in raw, which is how the second instance of a bug outlives the
+    // fix for the first.
+    htmlEsc(settings.ntfyTopic, ntEsc, sizeof(ntEsc));
+    htmlEsc(settings.mqttHost, mhEsc, sizeof(mhEsc));
+    htmlEsc(settings.mqttUser, muEsc, sizeof(muEsc));
+
+    // The brand is the h1 on every surface; the machine name lives here and in
+    // the <title>, which is where a customer with two tabs open distinguishes
+    // them. Device name in one h1 and the brand in another made the three pages
+    // look like three separate products.
+    char sub[208];
+    snprintf(sub, sizeof(sub), "%s &middot; device %s &middot; firmware %s",
+             nmEsc, deviceId(), FIRMWARE_VERSION);
+
+    // The effective quiet window, so the select opens on what the unit is
+    // actually using rather than on a hard-coded default -- which is how the
+    // portal came to show 360 to every machine.
+    const unsigned quietNow =
+        settings.quietSeconds > 0
+            ? (unsigned)settings.quietSeconds
+            : (unsigned)laundry::defaultQuietSeconds(settings.machineType);
+
+    // STREAMED IN FIVE CHUNKS, not rendered into one buffer.
+    //
+    // This page used to be a single snprintf into a malloc that grew 6 KB -> 8 ->
+    // 10 -> 12 as the Settings box did, and that allocation happened while the
+    // browser was negotiating several TLS sessions in parallel for the page, the
+    // logo, the font and the favicon. On 27 Sep 2026 the log showed:
+    //
+    //     E (16881) httpd: httpd_accept_conn: session creation failed
+    //
+    // lru_purge_enable is on, so it was not running out of socket slots -- an
+    // mbedTLS session is tens of KB and one of them could not be allocated. A
+    // 12 KB spike at exactly that moment is the wrong thing to be doing.
+    //
+    // Chunking removes the ceiling as well as the spike: there is no total size
+    // to exceed, so the truncation check that used to guard this function is
+    // gone with it. /api/log.csv has streamed for the same reason since it was
+    // written -- 500 KB of CSV was never going to fit in RAM either.
+    char buf[4096];
+    auto put = [&](const char* fmt, ...) -> bool {
+      va_list ap;
+      va_start(ap, fmt);
+      const int n = vsnprintf(buf, sizeof(buf), fmt, ap);
+      va_end(ap);
+      // A chunk that does not fit is a bug in the split above, not a runtime
+      // condition to absorb quietly. Say so; the page will be visibly short.
+      if (n >= (int)sizeof(buf)) {
+        Serial.printf("[net] page chunk truncated: %d >= %u\n", n,
+                      (unsigned)sizeof(buf));
+      }
+      return httpd_resp_send_chunk(req, buf, HTTPD_RESP_USE_STRLEN) == ESP_OK;
+    };
+
+    httpd_resp_set_type(req, "text/html");
+
+    put(
+      "<!doctype html><meta name=viewport content=\"width=device-width,initial-scale=1\">"
+      "<title>%s &middot; drumwise</title><style>"
+      // Shared with the setup page and the 401, from logo.h. Duplicating it here
+      // is how two surfaces drift apart without anyone noticing.
+      BRAND_CSS
+      "fieldset{border:1px solid var(--l);border-radius:12px;background:var(--c);"
+      "margin:0 0 14px;padding:12px 15px 15px}"
+      "legend{font-size:12px;color:var(--m);padding:0 6px}"
+      ".g{display:grid;grid-template-columns:1fr 1fr;gap:9px}"
+      ".k{background:var(--bg);border-radius:8px;padding:8px 10px}"
+      ".k b{display:block;font-size:11px;color:var(--m);font-weight:400}"
+      ".k span{font-size:17px;font-variant-numeric:tabular-nums}"
+      "a.btn,button{display:block;width:100%%;text-align:center;text-decoration:none;"
+      "font:inherit;font-size:14px;padding:11px;border-radius:8px;border:1px solid var(--l);"
+      "background:var(--c);color:var(--fg);cursor:pointer;margin:9px 0 0}"
+      // No hover or focus states existed. This page is reached from a desktop
+      // browser, where a control that never responds reads as broken.
+      "a.btn:hover,button:hover{background:var(--bg);border-color:var(--m)}"
+      "a.btn:focus-visible,button:focus-visible{outline:3px solid #284561;"
+      "outline-offset:2px}"
+      "@media(prefers-color-scheme:dark){a.btn:focus-visible,"
+      "button:focus-visible{outline-color:#00d2d3}}"
+      // Same reasoning as the portal's primary button: navy would be the
+      // identical colour to the header band above it. cyan-700 border because
+      // cyan fill against the page is only 1.7:1 and needs a visible edge.
+      "#g{background:#00d2d3;border:1px solid #0b7a87;color:#16283a;font-weight:600}"
+      "#g:hover{background:#00b3b4}"
+      "@media(prefers-color-scheme:dark){#g{border-color:#00d2d3}}"
+      "input[type=file]{width:100%%;font-size:13px;margin:4px 0 0}"
+      // Settings controls. The page had none until 27 Sep 2026 -- see the
+      // fieldset below for why that was wrong.
+      "label{display:block;font-size:12px;color:var(--m);margin:10px 0 3px}"
+      "input[type=text],select{width:100%%;font:inherit;font-size:14px;"
+      "padding:9px 10px;border:1px solid var(--l);border-radius:8px;"
+      "background:var(--bg);color:var(--fg);box-sizing:border-box}"
+      "input[type=text]:focus-visible,select:focus-visible{outline:3px solid "
+      "#284561;outline-offset:1px}"
+      "@media(prefers-color-scheme:dark){input[type=text]:focus-visible,"
+      "select:focus-visible{outline-color:#00d2d3}}"
+      // Checkbox rows read as content, not as field labels, so they override the
+      // muted small-caps styling the plain label rule applies.
+      "label.ck{display:flex;align-items:center;gap:9px;font-size:14px;"
+      "color:var(--fg);margin:7px 0 0;cursor:pointer}"
+      "label.ck input{width:auto;margin:0;flex:0 0 auto}"
+      ".bar{height:8px;background:var(--bg);border:1px solid var(--l);border-radius:4px;"
+      "overflow:hidden;margin:9px 0 0}.bar i{display:block;height:100%%;background:var(--a);width:0}"
+      ".h{font-size:12px;color:var(--m);margin:6px 0 0}"
+      "code{font-size:10px;word-break:break-all;background:var(--bg);padding:7px;"
+      "border-radius:6px;display:block;border:1px solid var(--l)}"
+      ".k img{width:17px;height:17px;vertical-align:-3px;margin-right:5px}</style>",
+      nmEsc);
+    put(
+      "<div class=w>" BRAND_HEADER
+      "<fieldset><legend>Status</legend><div class=g>"
+      "<div class=k><b>Machine</b><span><img src=\"/logo.svg\" alt=\"\">%s</span></div>"
+      "<div class=k><b>Power</b><span>%s</span></div>"
+      "<div class=k><b>Signal</b><span>%d dBm</span></div>"
+      "<div class=k><b>Cycles logged</b><span>%lu</span></div></div>"
+      "<a class=btn href=\"/api/status\">Raw status (JSON)</a></fieldset>",
+      sub, isDryer() ? "Dryer" : "Washer", battStr, (int)WiFi.RSSI(),
+#if DATALOG_ENABLED
+      self->log_ ? (unsigned long)self->log_->writtenCount() : 0UL);
+#else
+      0UL);
+#endif
+    put(
+      // SETTINGS, WITH A FORM RATHER THAN A CURL COMMAND.
+      //
+      // /api/save was added on 26 Sep and this page was not, which meant the
+      // only way to rename a unit or switch it between washer and dryer was to
+      // hand-type a URL with a digest password in it. That is a developer
+      // affordance, not a product one -- and it is worse than it sounds, because
+      // the alternative was the AP portal: a first-run WIZARD whose save button
+      // says "Save and connect" and refuses to submit without a Wi-Fi network
+      // chosen. Renaming a sensor there means re-entering the Wi-Fi password.
+      //
+      // Only three fields are here on purpose. These are the ones an owner
+      // changes after the unit is on the wall; Wi-Fi, MQTT and ntfy belong to
+      // setup and stay in the portal, where a destructive edit is deliberate.
+      // The absent-means-leave-alone rule in settings_api.h is what makes a
+      // three-field POST safe -- a partial save used to wipe everything else.
+      "<fieldset><legend>Settings</legend>"
+      "<label for=n>Name</label>"
+      "<input type=text id=n maxlength=20 value=\"%s\" autocomplete=off>"
+      "<p class=h>Used in your alerts: \"%s is done\".</p>"
+      "<label for=t>Type</label>"
+      "<select id=t><option value=2%s>Dryer</option>"
+      "<option value=1%s>Washer</option></select>"
+      "<label for=q>Wait this long after the machine stops</label>"
+      "<select id=q>"
+      "<option value=180>3 minutes</option><option value=300>5 minutes</option>"
+      "<option value=360>6 minutes</option><option value=480>8 minutes</option>"
+      "</select>"
+      "<p class=h>Too short and a mid-cycle pause reads as a finished load. "
+      "Washers pause more, so they want longer.</p>"
+      // THE HOME/COMMERCIAL SWITCH BELONGS ON THIS PAGE ABOVE ALL OTHERS.
+      //
+      // It was portal-only, and the portal needs the BOOT button -- which a
+      // commercial unit, bonded and mounted on a machine that is not yours, does
+      // not offer. A mains unit on a LAN is the commercial deployment, so this
+      // page is the one surface a site operator can actually reach.
+      //
+      // It is not cosmetic: the profile drives the sleep intervals and the
+      // sample burst through effective*() in settings.h, and it ALSO flips the
+      // alert defaults via applyDutyProfileDefaults() -- sixty "load is done"
+      // pushes a day is noise, so commercial silences per-load alerts and keeps
+      // health ones. Silent side effects in a settings form are how people
+      // conclude the product is broken, so the hint says so out loud.
+      "<label for=d>Usage</label>"
+      "<select id=d><option value=0%s>Home &mdash; a few loads a week</option>"
+      "<option value=1%s>Commercial &mdash; many loads a day</option></select>"
+      "<p class=h>Commercial polls less often while a machine runs, which is "
+      "what makes a battery last on a busy site. It also switches per-load "
+      "alerts off and keeps the \"needs attention\" ones.</p>"
+      // Alert toggles. Previously set once during first-run setup and then
+      // frozen for the life of the unit -- the nag reminder in particular is
+      // the sort of thing someone wants off in week two, not in week one when
+      // they have never seen it fire.
+      "<label>Tell me when</label>"
+      "<label class=ck><input type=checkbox id=a1%s> a load finishes</label>"
+      "<label class=ck><input type=checkbox id=a2%s> laundry is left sitting "
+      "in the machine</label>"
+      "<label class=ck><input type=checkbox id=a3%s> the machine may need "
+      "attention</label>"
+      "<p class=h>All three off silences the unit; it keeps detecting and "
+      "logging cycles either way.</p>"
+      // DELIVERY, EDITABLE HERE, reversing an earlier decision of mine.
+      //
+      // ntfy and MQTT were left portal-only on the grounds that they belong to
+      // first-run setup. That was wrong for the same reason the alert toggles
+      // were: the portal needs a button sealed inside a bonded case, so
+      // "configure it in the portal" means "never change it again".
+      //
+      // Delivery is not setup. It is the entire output of the product, and on
+      // 27 Sep 2026 DW-01 sat on a dryer with a topic nobody could read and no
+      // way to correct it short of pulling the unit off the machine.
+      //
+      // The topic is shown in full. It is an address, not a password -- a field
+      // you cannot read is a field you cannot act on -- and this page is already
+      // behind digest auth over TLS.
+      "<label for=nt>Phone notifications (ntfy topic)</label>"
+      "<input type=text id=nt maxlength=40 value=\"%s\" autocomplete=off>"
+      // Blank means "leave alone" here, as it does for every other field --
+      // see settings_api.h. Saying "blank disables" would be a lie that costs
+      // someone a silent unit.
+      "<p class=h>Subscribe the ntfy app to this exact topic. Leaving it blank "
+      "keeps the current one; clearing it needs the setup portal.</p>"
+      "<button id=tst>Send a test notification</button>"
+      "<p class=h id=tm>Proves the whole path: this unit, your network, and the "
+      "app on your phone. A topic nothing is listening to looks identical to a "
+      "working one from here.</p>"
+      "<details><legend></legend><summary style=\"font-size:12px;color:var(--m);"
+      "cursor:pointer;margin:10px 0 0\">Home Assistant / MQTT (optional)"
+      "</summary>"
+      "<label for=mh>Broker address</label>"
+      "<input type=text id=mh maxlength=47 value=\"%s\" autocomplete=off>"
+      "<label for=mp>Port</label>"
+      "<input type=text id=mp maxlength=5 value=\"%u\" autocomplete=off>"
+      "<label for=mu>Username</label>"
+      "<input type=text id=mu maxlength=31 value=\"%s\" autocomplete=off>"
+      "<label for=mw>Password</label>"
+      "<input type=text id=mw maxlength=47 autocomplete=off>"
+      // Not echoed. It is a credential for someone else's broker and nobody
+      // needs to read it back -- unlike the ntfy topic, which is useless unless
+      // you can copy it into a phone.
+      "<p class=h>Password is not shown. Leave blank to keep the stored one.</p>"
+      "</details>"
+      "<button id=sv>Save settings</button>"
+      "<p class=h id=sm>Takes effect on the next cycle. Nothing restarts.</p>",
+      nmEsc, nmEsc, isDryer() ? " selected" : "", isDryer() ? "" : " selected",
+      settings.dutyProfile == 1 ? "" : " selected",
+      settings.dutyProfile == 1 ? " selected" : "",
+      settings.alertCycleDone ? " checked" : "",
+      settings.alertReminders ? " checked" : "",
+      settings.alertHealth ? " checked" : "",
+      ntEsc, mhEsc, (unsigned)settings.mqttPort, muEsc);
+    put(
+      "</fieldset>"
+      "<fieldset><legend>Cycle history</legend>"
+      "<a class=btn href=\"/api/log.csv\" download>Download CSV</a>"
+      "<a class=btn href=\"/api/diag.txt\">Boot log</a>"
+      "<p class=h>Every load this sensor has seen. Email it over if you want it looked at.</p>"
+      "</fieldset>"
+      "<fieldset><legend>Firmware update</legend>"
+      "<input type=file id=f accept=\".bin\">"
+      "<button id=g>Install update</button><div class=bar><i id=b></i></div>"
+      "<p class=h id=o>Settings are kept. An update that fails its signature check is "
+      "discarded and the sensor carries on unchanged.</p></fieldset>"
+      "<fieldset><legend>Certificate</legend><code>%s</code>"
+      "<p class=h>Should match what you saw during setup, and should never change.</p>",
+      self->cert_ ? self->cert_->fingerprint() : "?");
+    put(
+      "</fieldset></div><script>"
+      "function E(i){return document.getElementById(i)}"
+      // The stored quiet window may not be one of the four offered -- the API
+      // accepts anything from 60 to 1200 -- and select.value on a missing option
+      // silently selects NOTHING, which would then save that blank as a change.
+      // So an out-of-list value gets its own option rather than disappearing.
+      "var qv=%u,q=E('q');q.value=qv;"
+      "if(q.selectedIndex<0)q.add(new Option((qv/60).toFixed(0)+"
+      "' minutes (custom)',qv,true,true));"
+      // MOVING THE QUIET WINDOW WITH THE TYPE IS THE POINT, NOT A CONVENIENCE.
+      // A dryer left on the washer's 360 s is exactly the defect DW-01 shipped
+      // with: it delays the one alert the device exists to send by three minutes
+      // and both numbers look plausible on their own. Switching type here without
+      // touching quiet would let anyone re-create it in two clicks.
+      "E('t').onchange=function(){q.value=this.value=='1'?360:180};"
+      // Same principle as Type moving the quiet window: switching Usage moves
+      // the alert toggles to that profile's defaults, IN VIEW, before anything
+      // is saved. applyDutyProfileDefaults() on the device does this too, but
+      // this form always submits alerts= explicitly, which would otherwise
+      // override the device's own adjustment and quietly contradict the hint
+      // above. Showing the change is also how the operator learns that
+      // Commercial means "no per-load pushes" before they commit to it.
+      "E('d').onchange=function(){var h=this.value=='0';"
+      "E('a1').checked=h;E('a2').checked=h;E('a3').checked=true};"
+      // The test fires from loop(), not from the request handler: pushing a
+      // notification means an outbound HTTPS call, and doing that inside an
+      // esp_http_server handler blocks the server's own socket task. Same
+      // pattern the portal uses.
+      "E('tst').onclick=function(){var m=E('tm'),s=this;s.disabled=true;"
+      "m.textContent='Sending\\u2026';"
+      "fetch('/api/test',{method:'POST'}).then(function(r){return r.json()})"
+      ".then(function(d){s.disabled=false;m.textContent=d.ok?"
+      "'Sent. If nothing arrives, the phone is not subscribed to this topic.':"
+      "'Failed: '+(d.err||'unknown')})"
+      ".catch(function(){s.disabled=false;m.textContent='Could not reach the sensor.'})};"
+      "E('sv').onclick=function(){var m=E('sm'),n=E('n').value.trim();"
+      "if(!n){m.textContent='Give it a name.';return}"
+      "this.disabled=true;m.textContent='Saving\\u2026';"
+      // 'none' rather than an empty alerts=, which the device would read as
+      // "not supplied, leave alone" -- see settings_api.h.
+      "var al=[];if(E('a1').checked)al.push('done');"
+      "if(E('a2').checked)al.push('remind');"
+      "if(E('a3').checked)al.push('health');"
+      "var u='/api/save?name='+encodeURIComponent(n)+'&mtype='+E('t').value+"
+      "'&quiet='+q.value+'&duty='+E('d').value+"
+      "'&alerts='+(al.length?al.join(','):'none')+"
+      "'&ntfy='+encodeURIComponent(E('nt').value.trim())+"
+      "'&mhost='+encodeURIComponent(E('mh').value.trim())+"
+      "'&mport='+E('mp').value+"
+      "'&muser='+encodeURIComponent(E('mu').value.trim())+"
+      // Only sent when non-empty. applySettings() treats an absent key as
+      // "leave alone", which is what keeps a blank password field from wiping
+      // the stored one.
+      "(E('mw').value?'&mpass='+encodeURIComponent(E('mw').value):'');"
+      "var s=this;"
+      "fetch(u,{method:'POST'}).then(function(r){return r.json()}).then("
+      "function(d){s.disabled=false;"
+      // Reload on success: the machine name is in the <title>, the status tile
+      // and the favicon, and the washer/dryer mark is a server-rendered SVG. A
+      // page that says "saved" while still showing the old name and the old icon
+      // is the sort of thing that gets reported as "it did not save".
+      "if(d.ok){m.textContent='Saved.';location.reload()}"
+      "else m.textContent='Not saved: '+(d.err||'unknown')})"
+      ".catch(function(){s.disabled=false;m.textContent='Could not reach the sensor.'})};"
+      "var g=document.getElementById('g'),f=document.getElementById('f'),"
+      "b=document.getElementById('b'),o=document.getElementById('o');"
+      "g.onclick=function(){var x=f.files[0];if(!x){o.textContent='Choose a .bin file first.';return}"
+      "g.disabled=true;o.textContent='Uploading '+Math.round(x.size/1024)+' KB\\u2026';"
+      "var r=new XMLHttpRequest();r.open('POST','/api/update');"
+      "r.upload.onprogress=function(e){if(e.lengthComputable)"
+      "b.style.width=(e.loaded/e.total*100).toFixed(0)+'%%'};"
+      "r.onload=function(){o.textContent=r.status==200?"
+      "'Installed. The sensor is restarting.':'Rejected: '+r.responseText;"
+      "if(r.status!=200)g.disabled=false};"
+      "r.onerror=function(){o.textContent='Upload failed.';g.disabled=false};"
+      "r.send(x)};</script>" BRAND_FOOTER,
+      quietNow);
+
+    return httpd_resp_send_chunk(req, nullptr, 0);
+  }
+
+  // Served from its own endpoint rather than inlined into hIndex. That was
+  // originally to keep it out of that page's fixed buffer; hIndex streams now,
+  // so the reason is simply that a separately-cached asset is not re-sent on
+  // every page render. Cached for a year: it only
+  // changes when the firmware does, and a re-render of the page should not refetch
+  // it over a TLS connection on a weak signal.
+  //
+  // NOT behind authOk(). It is a static decorative asset containing nothing about
+  // the device, and requiring credentials for it means the browser cannot render
+  // the page it is already authenticated for without a second challenge round.
+  static esp_err_t hLogo(httpd_req_t* req) {
+    httpd_resp_set_type(req, "image/svg+xml");
+    httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=31536000, immutable");
+    return httpd_resp_sendstr(req, isDryer() ? LOGO_DRYER_SVG : LOGO_WASHER_SVG);
+  }
+
+  // The wordmark's typeface: Archivo, subset to the eight letters of "drumwise".
+  //
+  // MUST NOT be behind authOk(). The 401 sign-in page sets the wordmark in this
+  // face, and that page is by definition served to a client with no credentials.
+  // Gate the font and the one screen a customer sees before signing in is the one
+  // screen that renders in the wrong typeface.
+  //
+  // Nothing here is sensitive -- it is eight letter shapes -- and /logo.svg is
+  // already served on the same terms, so this adds no disclosure. It does confirm
+  // the device is a drumwise sensor, but so does every page and the SSID.
+  //
+  // font/woff2 is the correct type for WOFF2; plain WOFF is font/woff.
+  static esp_err_t hFont(httpd_req_t* req) {
+    httpd_resp_set_type(req, "font/woff");
+    httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=31536000, immutable");
+    return httpd_resp_send(req, (const char*)FONT_SUBSET_WOFF,
+                           FONT_SUBSET_WOFF_LEN);
+  }
+
+  // Browsers request /favicon.ico unprompted whether or not the page asks for one,
+  // so without this every page load logs a 404 and the tab shows a blank sheet.
+  // Serving the machine-typed icon means two tabs -- washer and dryer -- are
+  // distinguishable at a glance in the tab strip, which is the whole reason there
+  // are two marks rather than one.
+  static esp_err_t hFavicon(httpd_req_t* req) {
+    httpd_resp_set_type(req, "image/svg+xml");
+    httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=31536000, immutable");
+    return httpd_resp_sendstr(req,
+        isDryer() ? LOGO_FAVICON_DRYER : LOGO_FAVICON_WASHER);
+  }
+
+  // Escape a customer-supplied string for an HTML attribute or text node.
+  //
+  // applySettings() strips " \ and control characters because those break the
+  // JSON status payload, but not < > &, which are harmless in JSON and are not
+  // harmless here. Anything rendered into this page goes through here.
+  static void htmlEsc(const char* in, char* out, size_t cap) {
+    size_t w = 0;
+    for (const char* p = in; *p && w + 7 < cap; ++p) {
+      switch (*p) {
+        case '&':  memcpy(out + w, "&amp;",  5); w += 5; break;
+        case '<':  memcpy(out + w, "&lt;",   4); w += 4; break;
+        case '>':  memcpy(out + w, "&gt;",   4); w += 4; break;
+        case '"':  memcpy(out + w, "&quot;", 6); w += 6; break;
+        case '\'': memcpy(out + w, "&#39;",  5); w += 5; break;
+        default:   out[w++] = *p;
+      }
+    }
+    out[w] = 0;
+  }
+
+  // portal_page.h uses 2 = dryer, 1 = washer.
+  static bool isDryer() { return settings.machineType == 2; }
+
+  // The boot banner, oldest first. text/plain deliberately -- this gets pasted
+  // into a message to whoever can read it, and any markup would be in the way.
+  // Sets a flag; loop() does the sending. An ntfy push is an outbound HTTPS
+  // request, and making one from inside an esp_http_server handler ties up the
+  // socket task that is currently serving this page.
+  static esp_err_t hTest(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    if (!(settings.ntfyEnabled && settings.ntfyTopic[0]) &&
+        !(settings.mqttEnabled && settings.mqttHost[0])) {
+      httpd_resp_set_type(req, "application/json");
+      return httpd_resp_sendstr(
+          req, "{\"ok\":false,\"err\":\"no delivery channel configured\"}");
+    }
+    self->testRequested_ = true;
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, "{\"ok\":true}");
+  }
+
+  static esp_err_t hDiag(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    char* buf = (char*)malloc(laundry::DIAG_SIZE + 1);
+    if (!buf) return httpd_resp_send_500(req);
+    laundry::diagRead(buf, laundry::DIAG_SIZE + 1);
+    httpd_resp_set_type(req, "text/plain");
+    const esp_err_t r = httpd_resp_sendstr(req, buf);
+    free(buf);
+    return r;
+  }
+
+  static esp_err_t hStatus(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    // Built by laundry::buildStatusJson so this and the AP portal cannot drift.
+    // See status.h for why each field is in there.
+    char body[1024];
+    laundry::buildStatusJson(
+        body, sizeof(body), self->batteryPct_,
+#if DATALOG_ENABLED
+        self->log_ ? (unsigned long)self->log_->writtenCount() : 0UL,
+#else
+        0UL,
+#endif
+        self->cert_ ? self->cert_->fingerprint() : "",
+        self->rms_, laundry::stateName(self->state_),
+        (unsigned)self->quiet_);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, body);
+  }
+
+  // NOT INSIDE #if DATALOG_ENABLED, THOUGH IT WAS UNTIL 27 SEP 2026.
+  //
+  // queryArg() and hSave() sat inside the datalog block while reg("/api/save")
+  // was unconditional, so a build with DATALOG_ENABLED 0 would have failed to
+  // compile on a missing hSave. It never surfaced because nothing has ever been
+  // built with the log off. Settings writes have nothing to do with logging.
+
+  // Reads one key out of the request's query string. WebServer::arg() has no
+  // equivalent here, so this is the piece that lets the shared writer in
+  // settings_api.h work against esp_http_server too.
+  //
+  // Returns an Arduino String because that is what applySettings() expects of
+  // its lookup -- .length(), .c_str(), .toInt(), .toFloat(), .indexOf().
+  static String queryArg(httpd_req_t* req, const char* key, const char* qs) {
+    char val[128];
+    if (!qs) return String();
+    if (httpd_query_key_value(qs, key, val, sizeof(val)) != ESP_OK) return String();
+    // Percent-decoding, because a WiFi password or ntfy topic may legitimately
+    // contain characters the browser escaped on the way in.
+    String out;
+    for (const char* p = val; *p; ++p) {
+      if (*p == '%' && p[1] && p[2]) {
+        auto hex = [](char c) -> int {
+          if (c >= '0' && c <= '9') return c - '0';
+          if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+          if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+          return -1;
+        };
+        const int hi = hex(p[1]), lo = hex(p[2]);
+        if (hi >= 0 && lo >= 0) { out += (char)(hi * 16 + lo); p += 2; continue; }
+      }
+      out += (*p == '+') ? ' ' : *p;
+    }
+    return out;
+  }
+
+  static esp_err_t hSave(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    if (!self->prefs_) {
+      httpd_resp_set_status(req, "500 Internal Server Error");
+      return httpd_resp_sendstr(req, "{\"ok\":false,\"err\":\"no store\"}");
+    }
+
+    const size_t qlen = httpd_req_get_url_query_len(req) + 1;
+    char* qs = (char*)malloc(qlen);
+    if (!qs) return httpd_resp_sendstr(req, "{\"ok\":false,\"err\":\"oom\"}");
+    if (httpd_req_get_url_query_str(req, qs, qlen) != ESP_OK) qs[0] = 0;
+
+    const auto r = laundry::applySettings(
+        [&](const char* k) { return queryArg(req, k, qs); }, *self->prefs_);
+    free(qs);
+
+    httpd_resp_set_type(req, "application/json");
+    if (r == laundry::SaveResult::NoSsid) {
+      return httpd_resp_sendstr(req,
+          "{\"ok\":false,\"err\":\"no network chosen\"}");
+    }
+    return httpd_resp_sendstr(req, "{\"ok\":true}");
+  }
+
+#if DATALOG_ENABLED
+  static esp_err_t hLogCsv(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    if (!self->log_ || !self->log_->ready()) {
+      httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no log");
+      return ESP_OK;
+    }
+    char fn[64];
+    snprintf(fn, sizeof(fn), "attachment; filename=\"laundry-%s.csv\"",
+             deviceId());
+    httpd_resp_set_type(req, "text/csv");
+    httpd_resp_set_hdr(req, "Content-Disposition", fn);
+
+    // Chunked. 5120 records is roughly 500 KB, far more than RAM, so this must
+    // stream -- the same reason portal.h streams it.
+    httpd_resp_sendstr_chunk(req, DataLog::csvHeader());
+    const uint32_t avail = self->log_->availableCount();
+    const uint32_t oldest = self->log_->oldestIndex();
+    char line[256];
+    for (uint32_t i = 0; i < avail; ++i) {
+      CycleRecord rec;
+      if (!self->log_->read(oldest + i, rec)) continue;
+      if (rec.magic != DATALOG_MAGIC) continue;
+      const int n = DataLog::csvLine(rec, line, sizeof(line));
+      if (n > 0) httpd_resp_send_chunk(req, line, n);
+      if ((i & 0x1F) == 0) delay(1);  // let the TLS stack breathe
+    }
+    httpd_resp_send_chunk(req, nullptr, 0);
+    return ESP_OK;
+  }
+#endif
+
+#if OTA_ENABLED
+  static esp_err_t hUpdate(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+
+    // The same two gates as every other update path. They live in one place
+    // conceptually but have to be re-checked here, because a new entry point is
+    // exactly how the portal upload originally slipped past the battery guard.
+    if (!self->attested_) {
+      httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "unattested hardware");
+      return ESP_OK;
+    }
+    if (self->batteryPct_ >= 0 && self->batteryPct_ < OTA_MIN_BATTERY_PCT) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "battery too low");
+      return ESP_OK;
+    }
+
+    int remaining = req->content_len;
+    if (remaining <= 0) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "empty body");
+      return ESP_OK;
+    }
+    if (!::Update.begin(remaining)) {
+      httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no space");
+      return ESP_OK;
+    }
+
+    char buf[1024];
+    while (remaining > 0) {
+      const int n = httpd_req_recv(
+          req, buf, remaining < (int)sizeof(buf) ? remaining : (int)sizeof(buf));
+      if (n <= 0) {
+        ::Update.abort();
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "receive failed");
+        return ESP_OK;
+      }
+      if (::Update.write((uint8_t*)buf, n) != (size_t)n) {
+        ::Update.abort();
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "write failed");
+        return ESP_OK;
+      }
+      remaining -= n;
+    }
+
+    // end(true) verifies the signature. An image that fails here is discarded and
+    // the running firmware is untouched -- which is why a plaintext upload would
+    // still not let an attacker install their own code, and why TLS here buys
+    // confidentiality rather than integrity.
+    if (!::Update.end(true)) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "signature check failed");
+      return ESP_OK;
+    }
+    httpd_resp_sendstr(req, "ok, rebooting\n");
+    delay(400);
+    ESP.restart();
+    return ESP_OK;
+  }
+#endif
+
+  httpd_handle_t handle_ = nullptr;
+  WebCert* cert_ = nullptr;
+#if DATALOG_ENABLED
+  DataLog* log_ = nullptr;
+#endif
+  Preferences* prefs_ = nullptr;
+  int batteryPct_ = -1;
+  // -1 means "no window has completed yet", which status.h renders as null. A
+  // 0.0 default would claim the machine is perfectly still before anything has
+  // been measured.
+  float rms_ = -1.0f, thr_ = 0.0f;
+  laundry::State state_ = laundry::State::Idle;
+  uint32_t quiet_ = 0;
+  bool attested_ = true;
+  bool windowOpen_ = false;
+  uint32_t windowOpenedMs_ = 0;
+  uint32_t nonceMs_ = 0;
+  uint32_t authFails_ = 0;
+  uint32_t lastAuthFailMs_ = 0;
+  char nonce_[33] = {0};
+  char realm_[40] = {0};
+};
+
+}  // namespace laundry
+
+#endif  // ARDUINO

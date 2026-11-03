@@ -1,0 +1,40 @@
+00:19:12.518 > E (276) esp_core_dump_flash: No core dump partition found!
+00:19:12.518 > E (276) esp_core_dump_flash: No core dump partition found!
+00:19:12.518 > 
+00:19:12.518 > === Laundry Sensor 1.2.1 ===
+00:19:12.518 > [cfg] settings loaded, configured=yes
+00:19:12.518 > [cfg] device id f64a80
+00:19:12.518 > [   319][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: logcount NOT_FOUND
+00:19:12.518 > [log] 5120 records capacity, 0 written so far
+00:19:12.518 > [cert] loaded, fingerprint 5C:C2:00:41:27:2F:AA:49:E7:92:F0:40:71:0B:FF:FA:4F:83:CB:E7:E9:5B:7E:73:B0:64:EE:B9:F6:40:7B:F2
+00:19:12.518 > [prov] attestation: ok
+00:19:12.518 > [prov] version floor raised to 1002001
+00:19:12.518 > 
+00:19:12.518 >   ---- PRINT THIS ON THE UNIT LABEL ----
+00:19:12.518 >    Setup network : drumwise-setup-f64a80
+00:19:12.518 >    Setup password: 4sfn2zv8qcd28wr7
+00:19:12.518 >   --------------------------------------
+00:19:12.518 > 
+00:19:12.518 > [accel] LIS3DH ready, +/-4g @ 50Hz
+00:19:12.518 > E (667) i2c.master: I2C transaction unexpected nack detected
+00:19:12.518 > E (668) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+00:19:12.518 > E (669) i2c.master: i2c_master_multi_buffer_transmit(1207): I2C transaction failed
+00:19:12.518 > [   364][E][esp32-hal-i2c-ng.c:265] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+00:19:12.518 > [power] fuel gauge ready
+00:19:12.518 > [cfg] dryer preset
+00:19:12.518 > [cfg] threshold 0.080 m/s^2, quiet window 180s
+00:19:12.518 > [   385][E][Preferences.cpp:526] getBytesLength(): nvs_get_blob len fail: health NOT_FOUND
+00:19:12.518 > [health] no stored baselines, starting warm-up
+00:19:12.518 > [health] enabled, 1024-sample bursts at 1344 Hz
+00:19:12.518 > [power] motion wake active on GPIO1 (INT wire detected)
+00:19:12.518 > [power] expect roughly 2-3 years on a 2000mAh pack
+00:19:12.518 > [power] cold start, RTC state initialised
+00:19:12.518 > [power] wake #1 (power-on)
+00:19:12.518 > [power] rms 8.0193 thr 32.0771 floor 8.0193 state settling quiet 0s
+00:19:15.110 > [power] wifi up in 3408ms, rssi -74 dBm
+00:19:15.110 > [mqtt] connecting... [  4612][E][NetworkManager.cpp:136] hostByName(): DNS Failed for '' with error '-54'
+00:19:18.120 > failed rc=-2
+00:19:18.123 > [mqtt] discovery skipped -- broker not connected
+00:19:18.123 > [power] battery 84% (4.05V)
+00:19:18.161 > [power] sleeping 900s (wake #1, virtual t=0s, wire=1, build 00:19:00)
+00:19:18.163 > [power] ext1 armed on GPIO1, wake on HIGH (pin reads low)
