@@ -46,4 +46,36 @@ void otaRollbackNow() {
     esp_ota_mark_app_invalid_rollback_and_reboot();
 }
 
+bool otaAlreadyApplied(
+    Preferences& prefs,
+    const char* version)
+{
+    if (!version || !version[0])
+        return false;
+
+    char seen[16] = {0};
+
+    prefs.getBytes(
+        "otaver",
+        seen,
+        sizeof(seen) - 1);
+
+    return strncmp(
+        seen,
+        version,
+        sizeof(seen) - 1) == 0;
+}
+
+void otaRecordApplied(
+    Preferences& prefs,
+    const char* version)
+{
+    if (version && version[0]) {
+        prefs.putBytes(
+            "otaver",
+            version,
+            strnlen(version, 15) + 1);
+    }
+}
+
 }  // namespace laundry

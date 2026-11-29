@@ -119,18 +119,13 @@ inline OtaRequest parseOtaCommand(const char* payload, size_t len) {
 
 // Has this exact version already been applied? Stops a retained MQTT command
 // from causing every unit to re-flash itself on every single boot, forever.
-inline bool otaAlreadyApplied(Preferences& prefs, const char* version) {
-  if (!version || !version[0]) return false;
-  char seen[16] = {0};
-  prefs.getBytes("otaver", seen, sizeof(seen) - 1);
-  return strncmp(seen, version, sizeof(seen) - 1) == 0;
-}
+bool otaAlreadyApplied(
+    Preferences& prefs,
+    const char* version);
 
-inline void otaRecordApplied(Preferences& prefs, const char* version) {
-  if (version && version[0]) {
-    prefs.putBytes("otaver", version, strnlen(version, 15) + 1);
-  }
-}
+void otaRecordApplied(
+    Preferences& prefs,
+    const char* version);
 
 // Download and install. Returns false and leaves the running firmware untouched
 // on any failure. On success it reboots and does not return.
