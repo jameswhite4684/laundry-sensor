@@ -227,33 +227,11 @@ inline bool otaApply(const OtaRequest& req, int batteryPct) {
 // "Nothing to report" and "cannot reach the network" are different conditions,
 // and conflating them is what made OTA unsafe for battery units. So a pending
 // image is itself a reason to bring the radio up -- see mustReport in main.cpp.
-inline bool otaPendingVerify() {
-  const esp_partition_t* running = esp_ota_get_running_partition();
-  esp_ota_img_states_t state;
-  if (esp_ota_get_state_partition(running, &state) != ESP_OK) return false;
-  return state == ESP_OTA_IMG_PENDING_VERIFY;
-}
+bool otaPendingVerify();
 
-inline void otaConfirmHealthy() {
-  const esp_partition_t* running = esp_ota_get_running_partition();
-  esp_ota_img_states_t state;
-  if (esp_ota_get_state_partition(running, &state) != ESP_OK) return;
-  if (state != ESP_OTA_IMG_PENDING_VERIFY) return;
+void otaConfirmHealthy();
 
-  if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
-    Serial.println("[ota] new firmware confirmed healthy, rollback cancelled");
-  } else {
-    Serial.println("[ota] WARNING: could not confirm image");
-  }
-}
-
-// Call when the new firmware has failed its own checks, to go back deliberately
-// rather than waiting for a watchdog.
-inline void otaRollbackNow() {
-  Serial.println("[ota] rolling back to previous firmware");
-  Serial.flush();
-  esp_ota_mark_app_invalid_rollback_and_reboot();
-}
+void otaRollbackNow();
 
 const char* otaRunningSlot();
 
