@@ -1445,8 +1445,32 @@ static void batteryWake() {
 #endif
   }
 
+  // A UNIT THAT CANNOT READ ITS OWN BATTERY MUST SAY SO.
+  //
+  // DW-02 ran flat and died in November without a single warning. The alert
+  // logic was fine -- it was never evaluated, because the fuel gauge was
+  // reporting 0.00 V, the plausibility check in configure/begin rejected it,
+  // and batteryPercent() returned -1 for five days straight. Every hourly
+  // record read "batt -1% -1mV" and nothing acted on it.
+  //
+  // Losing battery telemetry is not a cosmetic fault on a battery-powered
+  // device: it removes the one warning that prevents a silent death. So it gets
+  // its own alert, once, latched in NVS so a dead gauge cannot nag forever.
+  //
+  // Latched in NVS rather than RTC deliberately -- an RTC layout change would
+  // reset the wake counters, and this needs to survive exactly the reboots that
+  // a failing unit produces.
+  bool gaugeDown = false;
+#if BATTERY_MONITOR
+  gaugeDown = !fuelGaugeOk;
+#endif
+  const bool gaugeWarned = prefs.getUChar("gaugewarn", 0) != 0;
+  const bool reportGaugeDown = gaugeDown && !gaugeWarned;
+  if (!gaugeDown && gaugeWarned) prefs.putUChar("gaugewarn", 0);  // recovered
+
   const bool mustReport = (u.event != laundry::Event::None) || heartbeatDue ||
-                          nagDue || fresh || proveNewImage || thermalAlarm;
+                          nagDue || fresh || proveNewImage || thermalAlarm ||
+                          reportGaugeDown;
 
   // Take the battery reading BEFORE the radio, while the cell is at rest. See
   // sampleBatteryAtRest() for the alert this got wrong.
@@ -1455,6 +1479,16 @@ static void batteryWake() {
   if (mustReport && bringUpNetwork(15000)) {
     // Sent before anything else in this block. If the pack is cooking on a
     // charger, that outranks a load being finished.
+    if (reportGaugeDown && laundry::settings.alertHealth) {
+      pushNotification(
+          "Sensor cannot read its battery",
+          "The fuel gauge has stopped responding, so this unit can no longer "
+          "warn you before it goes flat. Charge it and check it.",
+          "default", "warning");
+      prefs.putUChar("gaugewarn", 1);
+      laundry::dlogln("[power] WARNING: no battery telemetry -- alert sent");
+    }
+
     if (thermalAlarm && laundry::settings.alertHealth) {
       pushNotification(
           "Unplug this sensor",
@@ -2015,12 +2049,33 @@ void setup() {
 #endif
 
 #ifdef QT_RAIL_PIN
+  // RAIL OFF FIRST, THEN ON ONLY IF THE SENSOR NEEDS IT.
+  //
+  // QT_RAIL_ENABLE used to be a per-unit compile flag, and that is a trap: it
+  // has to match the board in your hand. Set 0 and flash an UNMODDED unit and
+  // its accelerometer is unpowered -- the exact fault that cost October, now
+  // self-inflicted and one careless flash away.
+  //
+  // A unit with the red 3.3 V mod (PARTS.md board mod 2) does not need this
+  // rail and should not pay ~1 mA to keep the NeoPixel energised. A unit
+  // without it cannot work unless the rail is on. The device can tell which it
+  // is: turn the rail off, look for the sensor, turn it on only if missing.
+  //
+  // Costs one extra I2C probe at boot and removes a whole class of mistake.
   pinMode(QT_RAIL_PIN, OUTPUT);
-  digitalWrite(QT_RAIL_PIN, QT_RAIL_ENABLE ? HIGH : LOW);
-  laundry::dlogf("[i2c] QT rail %s on GPIO%d\n",
-                 QT_RAIL_ENABLE ? "ENABLED" : "left OFF (QT_RAIL_ENABLE 0)",
-                 QT_RAIL_PIN);
-  delay(10);  // let the LDO settle before the first transaction
+  digitalWrite(QT_RAIL_PIN, LOW);
+  delay(10);
+  Wire.begin(PIN_SDA, PIN_SCL);
+  Wire.setClock(400000);
+  Wire.beginTransmission(LIS3DH_ADDR);
+  const bool sensorWithoutRail = (Wire.endTransmission() == 0);
+  if (!sensorWithoutRail) {
+    digitalWrite(QT_RAIL_PIN, HIGH);
+    delay(10);
+  }
+  laundry::dlogf("[i2c] QT rail %s on GPIO%d (sensor %s it)\n",
+                 sensorWithoutRail ? "OFF" : "ON", QT_RAIL_PIN,
+                 sensorWithoutRail ? "does not need" : "REQUIRES");
 #else
   laundry::dlogln("[i2c] no QT power-rail pin defined by this variant");
 #endif
