@@ -255,9 +255,6 @@ inline void otaRollbackNow() {
   esp_ota_mark_app_invalid_rollback_and_reboot();
 }
 
-inline const char* otaRunningSlot() {
-  const esp_partition_t* p = esp_ota_get_running_partition();
-  return p ? p->label : "?";
-}
+const char* otaRunningSlot();
 
 }  // namespace laundry
