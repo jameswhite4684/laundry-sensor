@@ -229,10 +229,7 @@ class Detector {
         // and only downward-biased so a running machine can never train
         // the floor up to its own vibration level.
         if (!above) {
-          // DOWN IMMEDIATELY, UP SLOWLY. The comment above has always claimed
-          // this was downward-biased; the arithmetic was symmetric, and the two
-          // disagreed until 27 Sep 2026.
-          //
+          // DOWN IMMEDIATELY, UP SLOWLY.
           // The floor is an estimate of the QUIETEST the environment gets, so a
           // window quieter than the current estimate is proof the estimate is
           // too high -- there is nothing to average, the old value was simply

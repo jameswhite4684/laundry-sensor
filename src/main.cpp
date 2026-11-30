@@ -331,23 +331,6 @@ static void discoverEntity(const char* component, const char* key,
 static void publishDiscovery() {
 #if MQTT_ENABLED && HA_DISCOVERY
   // SAY WHAT ACTUALLY HAPPENED.
-  //
-  // The "[mqtt] discovery published" line at the bottom of this function used to
-  // print unconditionally. The caller at the "decide whether this wake is worth
-  // a radio" block runs it whenever the network came up, whether or not the
-  // broker connected, and mqttPublish() silently no-ops while disconnected.
-  //
-  // So on DW-01's first configured boot, 18 Sep 2026, the log read:
-  //
-  //     [mqtt] connecting... failed rc=-2
-  //     [mqtt] discovery published
-  //
-  // two lines apart, and nothing had been published. A log that claims an action
-  // it did not perform is worse than a silent one: it sends you looking in Home
-  // Assistant instead of at the connection.
-  //
-  // Returning early also skips building a dozen JSON payloads for a socket that
-  // is not there.
   if (!mqtt.connected()) {
     laundry::dlogln("[mqtt] discovery skipped -- broker not connected");
     return;
@@ -1809,11 +1792,6 @@ void setup() {
   // SERIAL ONLY UNTIL THE RING IS SET UP. diagBegin() and the capture decision
   // are a few lines below, so anything emitted through dlog* here is written to
   // the ring before anything has decided whether this wake should be recorded.
-  //
-  // That is why every wake in the retained dump of 3 Oct 2026 began with a
-  // "=== Laundry Sensor 1.7.2 ===" banner despite the banner being suppressed:
-  // this one line ran before the suppression did, on every single wake, and ate
-  // a tenth of a buffer sized for about twelve of them.
   Serial.println();
   Serial.println("=== Laundry Sensor " FIRMWARE_VERSION " ===");
 
@@ -2284,13 +2262,6 @@ void setup() {
                             : laundry::dryerPreset();
   // POWER MODE IN THE BANNER, because it is a compile-time switch that changes
   // the device completely and is invisible from outside.
-  //
-  // POWER_MODE is toggled back and forth constantly during development -- to
-  // read RSSI without a cable, to reach the LAN server, to pull a log -- so
-  // bumping FIRMWARE_VERSION on every flip is not realistic. The result is two
-  // very different binaries wearing the same version string, which is the exact
-  // trap that made three identical-looking 1.2.0 images indistinguishable on
-  // 26 Sep. Printing it costs one line and removes the ambiguity.
   laundry::dlogf("[cfg] power mode %d (%s)\n", POWER_MODE,
                  POWER_MODE == 1 ? "battery, deep sleep"
                                  : "mains, continuous");
@@ -2756,9 +2727,6 @@ static void onCycleFinished(uint32_t durationSec, float peakRms) {
     // Observed on DW-01, 27 Sep 2026: "Dryer is done" and "sitting for 15
     // minutes" both arrived at 21:25. Two alerts, one minute, for a load nobody
     // had had a chance to collect.
-    //
-    // The nag-firing path fifteen lines below already did this correctly and
-    // says so in its own comment. The place that STARTS the timer did not.
 #if POWER_MODE == 1
     lastNagMs = laundry::rtc.virtualMs;
 #else

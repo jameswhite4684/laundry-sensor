@@ -1,15 +1,5 @@
 // netserver.h - HTTPS maintenance server on the customer's own network.
 //
-// THE GAP THIS FILLS
-// ------------------
-// Every endpoint used to live in portal.h, which only runs in access-point mode,
-// which only happens when the device is unconfigured or someone is holding the
-// button. So DATA.md's third collection route --
-//
-//     python3 tools/fleet_collect.py --http 10.0.0.21 10.0.0.22 ...
-//
-// -- pointed at LAN addresses where nothing was listening. Collecting from sixty
-// laundromat units that way meant walking to each machine and holding a button,
 // which is exactly the manual labour the tool exists to remove.
 //
 // It also fixes iOS. An iPhone joining a network with no internet opens the
@@ -159,15 +149,6 @@ class NetServer {
   volatile bool testRequested_ = false;
 
   // LIVE VIBRATION, mirrored from the sample loop exactly as portal.h does.
-  //
-  // Added 27 Sep 2026, after DW-01 sat on a running dryer through two complete
-  // cycles and recorded nothing. There was no evidence to work from: no records,
-  // no baselines, and a status endpoint that reported the threshold but never
-  // what the machine was actually producing against it.
-  //
-  // The portal has had this since the beginning, for calibration -- but the
-  // portal needs a button inside a sealed case, and the LAN server is the only
-  // surface reachable while a unit is bolted to an appliance. So the one
   // measurement that distinguishes "threshold too high" from "not coupling" from
   // "not waking" lived on the one interface you cannot use in the field.
   void updateLive(float rms, float threshold, laundry::State state,
@@ -229,11 +210,7 @@ class NetServer {
     reg("/f.woff", HTTP_GET, hFont);
     reg("/favicon.ico", HTTP_GET, hFavicon);
     reg("/api/status", HTTP_GET, hStatus);
-    // Settings WRITES over the LAN. Until 26 Sep 2026 these lived only on the
-    // AP portal, so a unit could be diagnosed remotely and then only fixed by
-    // walking to it and holding a button -- which on a bonded case is sealed
-    // inside, and on a mains unit is absurd. Same writer as the portal, see
-    // settings_api.h.
+    // Settings WRITES over the LAN. Same writer as the portal; see settings_api.h.
     reg("/api/save", HTTP_POST, hSave);
     reg("/api/diag.txt", HTTP_GET, hDiag);
     reg("/api/test", HTTP_POST, hTest);
@@ -457,20 +434,8 @@ class NetServer {
 
     // STREAMED IN FIVE CHUNKS, not rendered into one buffer.
     //
-    // This page used to be a single snprintf into a malloc that grew 6 KB -> 8 ->
-    // 10 -> 12 as the Settings box did, and that allocation happened while the
-    // browser was negotiating several TLS sessions in parallel for the page, the
-    // logo, the font and the favicon. On 27 Sep 2026 the log showed:
-    //
-    //     E (16881) httpd: httpd_accept_conn: session creation failed
-    //
-    // lru_purge_enable is on, so it was not running out of socket slots -- an
-    // mbedTLS session is tens of KB and one of them could not be allocated. A
-    // 12 KB spike at exactly that moment is the wrong thing to be doing.
-    //
     // Chunking removes the ceiling as well as the spike: there is no total size
-    // to exceed, so the truncation check that used to guard this function is
-    // gone with it. /api/log.csv has streamed for the same reason since it was
+    // to exceed, so a truncation check is no longer needed. /api/log.csv has streamed for the same reason since it was
     // written -- 500 KB of CSV was never going to fit in RAM either.
     char buf[4096];
     auto put = [&](const char* fmt, ...) -> bool {
@@ -763,9 +728,8 @@ class NetServer {
     return httpd_resp_send_chunk(req, nullptr, 0);
   }
 
-  // Served from its own endpoint rather than inlined into hIndex. That was
-  // originally to keep it out of that page's fixed buffer; hIndex streams now,
-  // so the reason is simply that a separately-cached asset is not re-sent on
+  // Served from its own endpoint rather than inlined into hIndex. hIndex streams,
+  // so a separately-cached asset is not re-sent on
   // every page render. Cached for a year: it only
   // changes when the firmware does, and a re-render of the page should not refetch
   // it over a TLS connection on a weak signal.
@@ -883,12 +847,6 @@ class NetServer {
     return httpd_resp_sendstr(req, body);
   }
 
-  // NOT INSIDE #if DATALOG_ENABLED, THOUGH IT WAS UNTIL 27 SEP 2026.
-  //
-  // queryArg() and hSave() sat inside the datalog block while reg("/api/save")
-  // was unconditional, so a build with DATALOG_ENABLED 0 would have failed to
-  // compile on a missing hSave. It never surfaced because nothing has ever been
-  // built with the log off. Settings writes have nothing to do with logging.
 
   // Reads one key out of the request's query string. WebServer::arg() has no
   // equivalent here, so this is the piece that lets the shared writer in

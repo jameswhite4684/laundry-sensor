@@ -96,9 +96,7 @@ static const uint8_t LIS3DH_OUT_ADC3_L = 0x2C;
 // see thermalBegin() below for what happened the one time something did.
 static const uint8_t LIS3DH_CTRL_REG4 = 0x23;
 
-// DOES NOT TOUCH CTRL_REG4. It set the BDU bit there until 27 Sep 2026, and
-// that was a mistake that cost an evening.
-//
+// DOES NOT TOUCH CTRL_REG4.
 // The reasoning for BDU was sound in isolation: it holds a register pair still
 // until both halves are read, protecting a slow value like temperature from
 // tearing. What it ignored is that CTRL_REG4 is the ACCELEROMETER'S control
@@ -169,17 +167,6 @@ inline uint8_t thermalReadReg(uint8_t addr, uint8_t reg) {
 
 // NEVER READ ONE HALF OF THE PAIR WHILE BDU IS SET.
 //
-// This function used to fetch OUT_ADC3_H on its own, and that is a trap I walked
-// straight into. Block Data Update exists to hold a register pair still until
-// BOTH halves have been read -- so reading only the high byte leaves the pair
-// LOCKED, and every later read returns the same frozen content.
-//
-// On this board it is worse than a transient bug. The LIS3DH sits on always-on
-// power and does NOT reset when the ESP32 does (see the i2cBusRecover note in
-// main.cpp), so a lock taken on one boot survives every subsequent reset. That
-// is consistent with what DW-01 logged on 27 Sep: a diagnostic reporting
-// counts 13 alongside hi=-5, two numbers that cannot describe the same sample,
-// from a register that had stopped updating.
 //
 // So the high byte is now extracted from the SAME two-byte read, and there is no
 // path in this file that reads half a pair.

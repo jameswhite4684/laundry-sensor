@@ -11,24 +11,6 @@
 // The master vanishing mid-byte is not exotic. It is what happens on every
 // firmware upload, every OTA update, every watchdog reset and every crash.
 //
-// WHY IT DID NOT MATTER UNTIL NOW
-// -------------------------------
-// The LIS3DH used to be fed from the Feather's switched STEMMA QT rail, so it
-// lost power on every deep sleep and every reset and came back with its state
-// machine reset. The bug was there the whole time; a power cycle was silently
-// papering over it several times an hour.
-//
-// Moving the sensor to always-on 3.3 V -- which motion wake REQUIRES, since a
-// sensor with no power cannot raise an interrupt -- removed that accident. The
-// symptom appeared immediately and looked exactly like a hardware fault:
-//
-//   FATAL: no LIS3DH found at I2C address 0x18
-//
-// after a flash that changed nothing near I2C, on a unit that had been working
-// minutes earlier, and it cleared only when the battery was physically
-// disconnected. In the field that is a unit that a firmware update bricked until
-// somebody opens the enclosure.
-//
 // THE RECOVERY
 // ------------
 // Pulse SCL up to nine times with SDA released. Nine is not arbitrary: eight
@@ -44,7 +26,7 @@
 #pragma once
 
 #include <Arduino.h>
-#include <Wire.h>  // readReg/configureForSampling, moved here 1 Nov 2026
+#include <Wire.h>
 
 #include <stdint.h>
 
@@ -110,11 +92,6 @@ inline I2cRecovery i2cBusRecover(int sdaPin, int sclPin) {
 // LIS3DH register access and sampling configuration
 // ---------------------------------------------------------------------------
 //
-// MOVED HERE FROM power.h ON 1 NOV 2026, because power.h is included only when
-// POWER_MODE == 1 and these are needed in both modes. The mode-0 build had not
-// been compiled since 28 Sep, so a call added on the 27th sat broken for five
-// weeks and only surfaced when a mains build was next attempted.
-//
 // None of this is power management. It is I2C plumbing, and it belongs with the
 // bus recovery code rather than behind a power-mode switch.
 
@@ -152,21 +129,7 @@ inline void accelReboot(uint8_t addr) {
 
 // Returns false if the sensor did not end up configured the way it was asked.
 //
-// WRITES ARE CHECKED AND READ BACK, because for a week they were neither.
-//
-// DW-01 ran from 3 to 10 Oct 2026 detecting nothing at all: every wake logged
-// thr 0.080, the configured FLOOR, meaning the measured noise floor was zero,
-// meaning the burst saw nothing plausible on any wake for seven days. The giveaway
-// was in the boot line all along -- ctrl4=98. Bit 7 is BDU, the bit removed from
-// thermalBegin() on 28 Sep after it froze the output registers. The LIS3DH runs
-// on always-on power and does NOT reset when the ESP32 does, so it had been
-// carrying that bit ever since, and the writes below that should have cleared it
-// were not landing.
-//
-// Three writes, three ignored return codes, in a file whose own comment reads
-// "CHECK THE RETURN VALUES. All of them" after the same mistake cost two
-// evenings. The I2C driver reports ESP_ERR_INVALID_STATE when it is wedged, and
-// there is a NACK on this bus at every boot from the fuel gauge.
+// WRITES ARE CHECKED AND READ BACK.
 //
 // So: check every write, read the registers back, and say so loudly when the
 // sensor is not in the state the detector assumes. A silent misconfiguration
@@ -176,35 +139,6 @@ inline void accelReboot(uint8_t addr) {
 // Sampling configuration -- THE ONE THE DETECTOR NEEDS
 // ---------------------------------------------------------------------------
 //
-// configureMotionInterrupt() below sets the sensor up for SLEEP: 10 Hz,
-// low-power (8-bit), and filtered data in the output registers. Those are the
-// right settings for a chip whose only job is to notice movement and pull a pin.
-// They are catastrophic for the chip whose job is to measure how hard a dryer is
-// shaking, and nothing ever put it back.
-//
-// Found 27 Sep 2026 from a raw sample dump on DW-01:
-//
-//     [burst] 0..4  x=0.0000 y=0.3138 z=9.7282   dev=0.0000
-//     [burst] 5..7  x=0.0000 y=0.3138 z=6.2763   dev=-3.44
-//
-// Two separate faults in those eight lines:
-//
-//   FDS (CTRL_REG2 bit 3) puts HIGH-PASS FILTERED data in the output registers,
-//   and configureMotionInterrupt() deliberately resets that filter by reading
-//   REFERENCE. So the burst sampled the filter's settling transient. It is
-//   deterministic, which is why those figures repeated byte-for-byte across
-//   different builds -- the clue that finally gave it away.
-//
-//   LOW-POWER MODE is 8-bit. At +/-4g that is 32 mg per count, or 0.3138 m/s^2 --
-//   exactly the granularity visible above. The detector's run threshold is
-//   0.080 m/s^2. The sensor could not resolve a quarter of one bit of it, so a
-//   dryer producing tenths was quantised into invisibility.
-//
-// This predates everything else looked at today and is why a battery unit has
-// never recorded a cycle. POWER_MODE 0 was affected too -- its 0.038 "idle RMS"
-// was quantisation noise on filtered data, which is why the two modes could
-// never be reconciled.
-
 // Returns false if the sensor did not end up configured the way it was asked.
 //
 // WRITES ARE CHECKED AND READ BACK, because for a week they were neither.
@@ -240,18 +174,6 @@ inline bool configureForSampling(uint8_t addr) {
     }
   };
   // SOFTWARE POWER-CYCLE FIRST: ODR to zero, then back up.
-  //
-  // This sensor has no other reset. DW-01 has the red QT conductor moved to
-  // always-on 3.3 V so the part can hold the interrupt line through deep sleep,
-  // and the unrecorded consequence is that it NEVER power-cycles -- not on
-  // reset, not on reflash, not on sleep. Any register left wrong stays wrong
-  // forever.
-  //
-  // DW-02, still on the switchable QT rail, loses power every sleep and comes
-  // back at factory defaults every wake. On 10 Oct 2026 the two units ran the
-  // same binary minutes apart: DW-02 read a clean 10.07 m/s^2, DW-01 read zero
-  // on every axis. The firmware had been silently relying on a power cycle that
-  // the battery-life mod removes.
   //
   // Dropping ODR to 0 puts the digital block in power-down, which is the closest
   // thing to a reset available over I2C.
@@ -301,11 +223,6 @@ inline bool configureForSampling(uint8_t addr) {
   // Poll it for a few conversion periods before believing the part is working.
   // ASK FOR A SENSIBLE SAMPLE, NOT FOR A STATUS BIT.
   //
-  // The first version of this polled STATUS_REG's ZYXDA bit, and passed while
-  // the part was producing x=0 y=0 z=-0.0785 -- because readReg() returns 0xFF
-  // on a failed read and 0xFF & 0x08 is true, so a dead bus reads as "data
-  // ready". A health check that a broken device passes is worse than none: it
-  // is what let this sit silently for a week.
   //
   // So read the outputs and check the magnitude. A sensor sitting anywhere on
   // earth measures one g. Anything far from that is not a reading, whatever the

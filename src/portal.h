@@ -298,10 +298,6 @@ class Portal {
 
   // SCANNING IS ASYNCHRONOUS, AND IT HAS TO BE.
   //
-  // This used to call the blocking WiFi.scanNetworks() from inside the request
-  // handler, which froze the whole web server until it returned -- including
-  // the status poll driving the live vibration readout. The customer sees a
-  // dead page during the one step where they are most likely to give up.
   //
   // It is slow for a structural reason, not a fixable one: the portal runs
   // WIFI_AP_STA deliberately, so the radio must keep beaconing the setup AP on
@@ -369,17 +365,6 @@ class Portal {
   // leaked it permanently. "hasNtfy" tells the page whether one is configured
   // without disclosing what it is.
   // THE NTFY TOPIC IS RETURNED IN FULL, and that is a deliberate reversal.
-  //
-  // This used to send only hasNtfy, a boolean, so the page could show
-  // "(already set)" without echoing a secret. The reasoning was sound for a
-  // password and wrong for this: the topic is not a thing you prove you know,
-  // it is an ADDRESS YOU HAVE TO TYPE INTO A PHONE. Hiding it means a unit whose
-  // topic was generated and never written down can never be subscribed to, and
-  // nobody can tell that from a working one.
-  //
-  // On 27 Sep 2026 DW-01 booted saying "[alert] delivery: ntfy" while its owner
-  // had no way to discover what that topic was.
-  //
   // The exposure is small and already accepted elsewhere: this endpoint is
   // behind the setup AP's WPA2 password, which the firmware prints in clear text
   // in the boot banner and tells you to put on a label. The Wi-Fi and MQTT

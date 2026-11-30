@@ -174,18 +174,7 @@
 // latency on the "done" alert.
 #define POWER_MODE 1
 
-// Charge-temperature WARNING. ON since 28 Sep 2026, after the channel was
-// finally measured against a working register.
-//
-// It had been off on what looked like evidence: a blow-dryer test that moved the
-// reading by one count. That test was run while the BDU bit was freezing the
-// LIS3DH's output registers, so it measured a locked value. Re-run on 1.6.2:
-//
-//     room  hi=31   |   blow dryer  hi=1   |   cooled again  hi=31
-//
-// Thirty counts and fully reversible, at roughly 1 count per degree. The channel
-// works, and it reads INVERTED -- hotter is a lower number, which thermal.h now
-// flips at the source.
+// Charge-temperature WARNING.
 //
 // WHAT THIS IS, PRECISELY. A warning, never a guard. The charger-disable on this
 // Feather is a solder jumper with no GPIO, so firmware can see the problem and
@@ -217,12 +206,6 @@
 
 // BOTH PROFILES' NUMBERS, NAMED ONCE.
 //
-// These used to exist twice: an #if DUTY_PROFILE block here, and the same six
-// literals hardcoded again in effectiveIdleInterval() / effectiveRunningInterval()
-// / effectiveBurstMs() in settings.h. Nothing connected them. Editing a cadence
-// here would have changed the compile-time constants while every running unit
-// carried on using the copies in settings.h -- a tuning change that appears to
-// apply and does not.
 //
 // Idle interval dominates battery life when MOTION_WAKE_PIN is off, because
 // nearly all of the sensor's life is idle. 120 s costs about 0.3 mA average.
@@ -262,9 +245,7 @@
 // LEAVING THIS ENABLED WITHOUT THE WIRE IS SAFE. The firmware detects at boot
 // whether the wire is present (see detectMotionWire in power.h), reports which
 // mode it is in, and only arms GPIO wake when the wire is actually there. The pin
-// is also pulled down, so an unconnected pin reads LOW rather than floating high
-// and waking the chip continuously -- which it used to do, silently costing
-// almost all of the battery life.
+// is also pulled down, so an unconnected pin reads LOW rather than floating high.
 //
 // Set to -1 only if you want the pin free for something else.
 //
@@ -315,11 +296,6 @@
 // can identify which physical header pin that GPIO actually is. Set back to 0
 // for normal operation -- with this on, the device never sleeps and never
 // detects.
-//
-// This comment said "high" until 18 Sep 2026, which was wrong and actively
-// misleading: unconfigured ESP32 pins float high, so probing for 3.3 V finds
-// several candidates and identifies none of them. Nothing floats to 0 V, so the
-// single pin reading zero is the one being driven. See the block in main.cpp.
 #define PIN_IDENTIFY_MODE 0
 
 // Print register read-back and INT1_SRC sampling during motion-wire detection.
@@ -345,13 +321,7 @@
 
 // Idle sleep interval when the LIS3DH INT wire IS fitted, in seconds.
 //
-// THIS IS WHERE THE BATTERY SAVING ACTUALLY COMES FROM, AND IT USED TO BE
-// MISSING. The wire was detected, GPIO wake was armed, and the timer was still
-// set to the same 120 s as a solder-free build -- so a wired unit woke every two
-// minutes AND on motion. Strictly more wakes than without the wire. PARTS.md
-// meanwhile advertised 295 uA -> 20 uA and 5 months -> 2.8 years, and 20 uA is
-// close to the C6's bare deep-sleep floor: a figure you can only reach by not
-// waking every two minutes. The saving was documented but never implemented.
+// This is where the battery-saving interval comes from.
 //
 // With the wire, the accelerometer is the thing watching for a cycle start, so
 // the timer no longer has to. It only needs to fire often enough that a unit
