@@ -19,10 +19,6 @@
 //   2 = dryer   (shorter quiet window, lower threshold)
 #define MACHINE_TYPE 2
 
-// Short lowercase id, no spaces. Used in MQTT topics and Home Assistant
-// entity ids. Give each board a different one.
-#define NODE_ID "dryer"
-
 // Human-readable name shown in Home Assistant.
 #define NODE_NAME "Dryer"
 
@@ -51,12 +47,10 @@
 // 4. Direct push notification (works with or without MQTT)
 // ---------------------------------------------------------------------------
 
-// ntfy.sh: free, no account. Install the ntfy app, subscribe to a topic, put
-// the same topic name here. Pick something unguessable -- anyone who knows the
-// topic name can read and post to it.
+// ntfy.sh: free, no account. The device generates a random topic during setup;
+// anyone who knows it can read and post to it.
 #define NTFY_ENABLED 1
 #define NTFY_SERVER "https://ntfy.sh"
-#define NTFY_TOPIC "change-me-to-something-random-8sk3nf"
 
 // TLS certificate validation for the notification server.
 //
@@ -127,38 +121,19 @@
 // STEMMA QT POWER RAIL (GPIO20 on this Feather).
 //
 // 1 = enable it at boot. Required if the accelerometer is fed from the switched
-//     STEMMA rail, which is the stock wiring. Also powers the NeoPixel, which
-//     draws roughly 1 mA continuously just by being energised -- measured as
-//     part of DW-01's ~4 mA idle on 2 Nov 2026, against an expected 0.46 mA.
+//     STEMMA rail, which is the stock wiring. Also powers the NeoPixel.
 //
 // 0 = leave it off. Only valid on a unit whose red QT conductor has been moved
 //     to always-on 3.3 V (PARTS.md board mod 2), because the sensor must stay
 //     powered for motion wake.
 //
-// THIS IS ALSO THE TEST FOR WHETHER THAT MOD IS REALLY FITTED. Set it to 0 and
-// watch the boot scan:
-//
-//     0x18 still present  ->  the mod works, the rail is not needed, and ~1 mA
-//                             of NeoPixel comes off the budget
-//     0x18 gone           ->  the sensor is on the switched rail after all, and
-//                             UNITS.md is wrong about DW-01 carrying all three
-//                             mods
-//
-// Defaults to 1 because that is the configuration that cannot fail.
-// I2C BUS SCAN AT BOOT. 1 = scan, 0 = skip.
-//
-// A BISECT SWITCH, not a feature. DW-02 worked on 1.12, lost its sensor on 1.13,
-// and recovered on 1.14. The scan is the only thing 1.13 added that touches
-// hardware: it runs 112 beginTransmission/endTransmission pairs before
-// lis.begin(), on a driver that reports ESP_ERR_INVALID_STATE when it is
-// unhappy. Wedging the bus there would present exactly as a missing sensor.
-//
-// Set to 0 and reflash the SAME build to test that directly. One variable
-// changed, everything else identical -- which is cleaner than reverting to an
-// old version, and there is no version control on this project to revert to.
-#define I2C_SCAN_AT_BOOT 1
-
+// If the board wiring is uncertain, 1 is the safe setting.
 #define QT_RAIL_ENABLE 0
+
+// Diagnostic I2C bus scan before LIS3DH initialization. Set to 0 to bypass it
+// when isolating a bus-startup issue.
+//
+#define I2C_SCAN_AT_BOOT 1
 
 // ---------------------------------------------------------------------------
 // 5b. Power mode
@@ -200,21 +175,18 @@
 // DUTY_PROFILE IS ONLY THE FACTORY DEFAULT. The profile is also a RUNTIME
 // setting (settings.dutyProfile), switchable from the portal, the LAN settings
 // form and /api/save?duty=. power.h and main.cpp read the effective*()
-// accessors in settings.h, not the macros below, so a unit compiled for home
-// genuinely becomes a commercial unit when switched -- no reflash.
+// accessors in settings.h, which select from the cadence values below, so a unit
+// compiled for home genuinely becomes commercial when switched -- no reflash.
 #define DUTY_PROFILE 0
 
-// BOTH PROFILES' NUMBERS, NAMED ONCE.
-//
-//
+// Factory cadence values for each runtime duty profile.
 // Idle interval dominates battery life when MOTION_WAKE_PIN is off, because
 // nearly all of the sensor's life is idle. 120 s costs about 0.3 mA average.
 // Cycle-start detection is delayed by up to one idle interval, which nobody
 // notices because there is no notification at cycle start anyway.
 //
-// SAMPLE_BURST_MS is milliseconds spent sampling at 50 Hz on each wake. 750 ms
-// gives ~37 samples, enough for a usable RMS. It is multiplied by every single
-// wake for the life of the battery, so it is the cheapest knob to turn.
+// Burst values are milliseconds sampled at 50 Hz on each wake. 750 ms gives
+// about 37 samples, enough for a usable RMS.
 #define DUTY_IDLE_SEC_HOME 120
 #define DUTY_RUNNING_SEC_HOME 15
 #define DUTY_BURST_MS_HOME 750
@@ -222,16 +194,6 @@
 #define DUTY_IDLE_SEC_COMMERCIAL 60
 #define DUTY_RUNNING_SEC_COMMERCIAL 30
 #define DUTY_BURST_MS_COMMERCIAL 400
-
-#if DUTY_PROFILE == 1
-#define SLEEP_INTERVAL_IDLE_SEC DUTY_IDLE_SEC_COMMERCIAL
-#define SLEEP_INTERVAL_RUNNING_SEC DUTY_RUNNING_SEC_COMMERCIAL
-#define SAMPLE_BURST_MS DUTY_BURST_MS_COMMERCIAL
-#else
-#define SLEEP_INTERVAL_IDLE_SEC DUTY_IDLE_SEC_HOME
-#define SLEEP_INTERVAL_RUNNING_SEC DUTY_RUNNING_SEC_HOME
-#define SAMPLE_BURST_MS DUTY_BURST_MS_HOME
-#endif
 
 // Wake instantly on movement instead of waiting for the timer.
 //
@@ -249,25 +211,12 @@
 //
 // Set to -1 only if you want the pin free for something else.
 //
-// On the Adafruit ESP32-C6 Feather the pin silkscreened A0 is **GPIO1**, not
-// GPIO0. This said "A0 (GPIO0)" and was wrong, and PARTS.md and README.md both
-// inherited the claim -- three documents repeating one mistake, which reads like
-// corroboration and is not.
-//
-// The consequence was not subtle. The docs tell you to solder the LIS3DH INT
-// wire to A0; the firmware then watched GPIO0 and correctly reported "no INT
-// wire", so a correctly built unit looked like a failed one and lost 6.7x its
-// battery life. GPIO0 is broken out separately on the other header, labelled
-// IO0, and is A6/SS in the variant.
-//
-// Authority is the board variant, not the silkscreen or the datasheet:
+// On the Adafruit ESP32-C6 Feather, A0 is GPIO1 (not GPIO0). Confirm pin
+// mappings against the board variant:
 //   framework-arduinoespressif32/variants/adafruit_feather_esp32c6/pins_arduino.h
 //     static const uint8_t A0 = 1;
 //     static const uint8_t A6 = 0;
-//
-// GPIO1 is inside the C6's LP GPIO range (0-7), so it is RTC-capable and wakes
-// from deep sleep exactly as GPIO0 would. Nothing is lost by following the
-// documented pin instead of moving every customer's wire.
+// GPIO1 is RTC-capable, so it can wake the C6 from deep sleep.
 #define MOTION_WAKE_PIN 1
 
 // Report battery percentage. Requires a MAX17048 fuel gauge, which is built

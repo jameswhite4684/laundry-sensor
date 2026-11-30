@@ -127,7 +127,17 @@ for f in test/*.js; do
 done
 
 printf '\n  Page size guard\n'
-if python3 tools/check_page_sizes.py >"$BUILD/pages.out" 2>&1; then
+PAGE_PYTHON=
+if python3 --version >/dev/null 2>&1; then
+  PAGE_PYTHON=python3
+elif python --version >/dev/null 2>&1; then
+  PAGE_PYTHON=python
+fi
+
+if [ -z "$PAGE_PYTHON" ]; then
+  printf '  check_page_sizes FAILED (Python not found)\n'
+  fail=$((fail + 1))
+elif "$PAGE_PYTHON" tools/check_page_sizes.py >"$BUILD/pages.out" 2>&1; then
   grep -E 'bytes|parse' "$BUILD/pages.out" | sed 's/^/  /'
   pass=$((pass + 1))
 else
