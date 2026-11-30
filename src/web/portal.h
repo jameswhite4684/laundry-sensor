@@ -520,7 +520,19 @@ class Portal {
     WiFi.persistent(false);
     WiFi.mode(WIFI_AP_STA);
     WiFi.disconnect(false, false);
-    delay(100);
+    const uint32_t disconnectStart = millis();
+    while (WiFi.status() == WL_CONNECTED &&
+           millis() - disconnectStart < 2000) {
+      delay(50);
+    }
+    if (WiFi.status() == WL_CONNECTED) {
+      Serial.println("[portal] Wi-Fi did not disconnect for credential test");
+      server_.send(
+          200, "application/json",
+          "{\"ok\":false,\"err\":\"Could not start a fresh Wi-Fi test; "
+          "settings were not saved. Try again.\"}");
+      return;
+    }
     WiFi.begin(ssid.c_str(), pass.c_str());
 
     const uint32_t start = millis();
