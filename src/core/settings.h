@@ -154,7 +154,7 @@ inline void settingsDefaults(Settings& s) {
   s.alertReminders = NAG_INTERVAL_MIN > 0;
   s.alertHealth = true;
 
-  s.mqttEnabled = MQTT_ENABLED;
+  s.mqttEnabled = false;  // Opt in per device through the portal.
   strlcpy(s.mqttHost, MQTT_HOST, sizeof(s.mqttHost));
   s.mqttPort = MQTT_PORT;
   strlcpy(s.mqttUser, MQTT_USER, sizeof(s.mqttUser));

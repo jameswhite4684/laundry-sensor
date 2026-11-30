@@ -25,9 +25,8 @@
 //   external power  -> server runs continuously
 //   battery         -> server runs during a maintenance window only
 //
-// MQTT remains the always-available path on battery, which is what DATA.md route 2
-// is for. This server is route 3, and route 3 was always the "site you can reach"
-// case.
+// When enabled, MQTT is the always-available path on battery, which is what
+// DATA.md route 2 is for. This server is route 3, the "site you can reach" case.
 
 #pragma once
 
@@ -609,6 +608,9 @@ class NetServer {
       "<details><legend></legend><summary style=\"font-size:12px;color:var(--m);"
       "cursor:pointer;margin:10px 0 0\">Home Assistant / MQTT (optional)"
       "</summary>"
+      "<label class=ck><input type=checkbox id=me%s> Enable MQTT</label>"
+      "<p class=h>Off by default. Turn it on and enter a broker address to publish "
+      "Home Assistant entities. Turning it off keeps the saved broker details.</p>"
       "<label for=mh>Broker address</label>"
       "<input type=text id=mh maxlength=47 value=\"%s\" autocomplete=off>"
       "<label for=mp>Port</label>"
@@ -623,14 +625,16 @@ class NetServer {
       "<p class=h>Password is not shown. Leave blank to keep the stored one.</p>"
       "</details>"
       "<button id=sv>Save settings</button>"
-      "<p class=h id=sm>Takes effect on the next cycle. Nothing restarts.</p>",
+      "<p class=h id=sm>MQTT changes apply immediately; other settings take effect "
+      "on the next cycle. Nothing restarts.</p>",
       nmEsc, nmEsc, isDryer() ? " selected" : "", isDryer() ? "" : " selected",
       settings.dutyProfile == 1 ? "" : " selected",
       settings.dutyProfile == 1 ? " selected" : "",
       settings.alertCycleDone ? " checked" : "",
       settings.alertReminders ? " checked" : "",
       settings.alertHealth ? " checked" : "",
-      ntEsc, mhEsc, (unsigned)settings.mqttPort, muEsc);
+      ntEsc, settings.mqttEnabled ? " checked" : "", mhEsc,
+      (unsigned)settings.mqttPort, muEsc);
     put(
       "</fieldset>"
       "<fieldset><legend>Cycle history</legend>"
@@ -684,16 +688,19 @@ class NetServer {
       ".catch(function(){s.disabled=false;m.textContent='Could not reach the sensor.'})};"
       "E('sv').onclick=function(){var m=E('sm'),n=E('n').value.trim();"
       "if(!n){m.textContent='Give it a name.';return}"
-      "this.disabled=true;m.textContent='Saving\\u2026';"
       // 'none' rather than an empty alerts=, which the device would read as
       // "not supplied, leave alone" -- see settings_api.h.
       "var al=[];if(E('a1').checked)al.push('done');"
       "if(E('a2').checked)al.push('remind');"
       "if(E('a3').checked)al.push('health');"
+      "if(E('me').checked&&!E('mh').value.trim()){"
+      "m.textContent='Enter a broker address or turn MQTT off.';return}"
+      "this.disabled=true;m.textContent='Saving\\u2026';"
       "var u='/api/save?name='+encodeURIComponent(n)+'&mtype='+E('t').value+"
       "'&quiet='+q.value+'&duty='+E('d').value+"
       "'&alerts='+(al.length?al.join(','):'none')+"
       "'&ntfy='+encodeURIComponent(E('nt').value.trim())+"
+      "'&mqtt='+(E('me').checked?'1':'0')+"
       "'&mhost='+encodeURIComponent(E('mh').value.trim())+"
       "'&mport='+E('mp').value+"
       "'&muser='+encodeURIComponent(E('mu').value.trim())+"
@@ -898,6 +905,14 @@ class NetServer {
     if (r == laundry::SaveResult::NoSsid) {
       return httpd_resp_sendstr(req,
           "{\"ok\":false,\"err\":\"no network chosen\"}");
+    }
+    if (r == laundry::SaveResult::NoMqttHost) {
+      return httpd_resp_sendstr(
+          req, "{\"ok\":false,\"err\":\"enter a broker address to enable MQTT\"}");
+    }
+    if (r == laundry::SaveResult::InvalidMqttState) {
+      return httpd_resp_sendstr(req,
+          "{\"ok\":false,\"err\":\"invalid MQTT setting\"}");
     }
     if (r == laundry::SaveResult::StorageError) {
       httpd_resp_set_status(req, "500 Internal Server Error");

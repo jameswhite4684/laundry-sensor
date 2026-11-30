@@ -375,13 +375,14 @@ class Portal {
     snprintf(buf, sizeof(buf),
              "{\"ssid\":\"%s\",\"name\":\"%s\",\"mtype\":%u,\"duty\":%u,"
              "\"ntfy\":\"%s\",\"hasNtfy\":%s,"
-             "\"mhost\":\"%s\",\"mport\":%u,\"muser\":\"%s\","
+             "\"mhost\":\"%s\",\"mqttEnabled\":%s,\"mport\":%u,\"muser\":\"%s\","
              "\"thr\":%.3f,\"quiet\":%u,\"aDone\":%s,\"aRemind\":%s,"
              "\"aHealth\":%s}",
              settings.wifiSsid, settings.nodeName, settings.machineType,
              settings.dutyProfile, settings.ntfyTopic,
              settings.ntfyTopic[0] ? "true" : "false",
-             settings.mqttHost, settings.mqttPort, settings.mqttUser,
+             settings.mqttHost, settings.mqttEnabled ? "true" : "false",
+             settings.mqttPort, settings.mqttUser,
              settings.runThreshold, settings.quietSeconds,
              settings.alertCycleDone ? "true" : "false",
              settings.alertReminders ? "true" : "false",
@@ -559,6 +560,16 @@ class Portal {
     if (r == laundry::SaveResult::NoSsid) {
       server_.send(200, "application/json",
                    "{\"ok\":false,\"err\":\"no network chosen\"}");
+      return;
+    }
+    if (r == laundry::SaveResult::NoMqttHost) {
+      server_.send(200, "application/json",
+                   "{\"ok\":false,\"err\":\"enter a broker address to enable MQTT\"}");
+      return;
+    }
+    if (r == laundry::SaveResult::InvalidMqttState) {
+      server_.send(200, "application/json",
+                   "{\"ok\":false,\"err\":\"invalid MQTT setting\"}");
       return;
     }
     if (r == laundry::SaveResult::StorageError) {
