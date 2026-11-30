@@ -76,46 +76,9 @@ struct OtaRequest {
 // the running code, so its parser should be as small as possible.
 //
 // Expected: {"url":"http://10.0.0.5:8000/fw.bin","md5":"...","version":"1.2.0"}
-inline OtaRequest parseOtaCommand(const char* payload, size_t len) {
-  OtaRequest r;
-  if (!payload || len == 0 || len > 512) return r;
-
-  auto field = [&](const char* key, char* dst, size_t dstLen) -> bool {
-    char pat[24];
-    snprintf(pat, sizeof(pat), "\"%s\"", key);
-    const char* p = strstr(payload, pat);
-    if (!p) return false;
-    p = strchr(p + strlen(pat), ':');
-    if (!p) return false;
-    p = strchr(p, '"');
-    if (!p) return false;
-    ++p;
-    const char* end = strchr(p, '"');
-    if (!end) return false;
-    const size_t n = (size_t)(end - p);
-    if (n == 0 || n >= dstLen) return false;
-    memcpy(dst, p, n);
-    dst[n] = 0;
-    return true;
-  };
-
-  if (!field("url", r.url, sizeof(r.url))) return r;
-  if (!field("md5", r.md5, sizeof(r.md5))) return r;
-  field("version", r.version, sizeof(r.version));
-
-  // Only plain HTTP or HTTPS, and reject anything with whitespace or control
-  // characters that a malformed publish could smuggle in.
-  const bool schemeOk = (strncmp(r.url, "http://", 7) == 0) ||
-                        (strncmp(r.url, "https://", 8) == 0);
-  if (!schemeOk) return r;
-  for (const char* c = r.url; *c; ++c) {
-    if ((unsigned char)*c <= 0x20 || (unsigned char)*c == 0x7f) return r;
-  }
-  if (strlen(r.md5) != 32) return r;
-
-  r.valid = true;
-  return r;
-}
+OtaRequest parseOtaCommand(
+    const char* payload,
+    size_t len);
 
 // Has this exact version already been applied? Stops a retained MQTT command
 // from causing every unit to re-flash itself on every single boot, forever.
