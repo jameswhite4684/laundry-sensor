@@ -9,6 +9,7 @@ This file preserves revision context that was previously embedded in production 
 
 ## Detector and power behavior
 
+- On 29 Nov 2026, a presumed timer wake on DW-01 was observed with a DT-830L meter in its 5 A DC-current range: the display briefly showed about 0.03 A, then about 0.02 A for roughly 8 seconds, and fell through 0.01 A to 0.00 A as the unit slept. At this range 0.00 A means below the meter's resolution, not zero; the meter may also miss short peaks. The wake interval was not timed, so the 15-minute configured backstop was not independently verified. Sustained 0.02 A for 8 seconds is about 0.044 mAh per wake, or 4.2 mAh/day if repeated every 15 minutes; this excludes the initial transient, sleep current, and any missed peaks.
 - Until 27 Sep 2026, the noise-floor comment claimed downward-only adjustment but the arithmetic was symmetric.
 - The charge-temperature warning was enabled on 28 Sep 2026 after a working-register comparison. It had previously been disabled based on a blow-dryer test that moved only one count; BDU was freezing LIS3DH output registers during that test. A rerun on firmware 1.6.2 showed room 31, blow-dryer 1, cooled-room 31 (roughly 1 count per degree), but the channel was inverted and thermal.h now flips it at the source.
 - `PIN_IDENTIFY_MODE` documentation said "high" until 18 Sep 2026, incorrectly suggesting 3.3 V. Unconfigured ESP32 pins float high, while one pin driven low identifies the target.

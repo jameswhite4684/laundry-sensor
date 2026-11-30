@@ -83,6 +83,9 @@ details{margin-top:6px}summary{font-size:14px;cursor:pointer;color:var(--ac)}
 .preview>div+div{border-top:1px solid var(--line);margin-top:4px;padding-top:7px}
 .preview b{font-size:13px;font-weight:500}
 .preview span{font-size:12px;color:var(--mut)}
+.fingerprint{font-family:ui-monospace,monospace;font-size:11px;word-break:break-all;
+background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:8px;
+border-radius:6px;margin:0 0 8px}
 /* Brand lockup. The wordmark overflows the tile and the mark's letter IS the "d"
    of "drumwise", so nothing is drawn twice. "drum" sits on the tile, "wise"
    continues outside it.
@@ -139,7 +142,7 @@ details{margin-top:6px}summary{font-size:14px;cursor:pointer;color:var(--ac)}
 </div>
 <p class="hint" id="rssihint"></p>
 <label for="pass">Password</label>
-<input type="password" id="pass" name="pass" autocomplete="off" placeholder="Leave blank for an open network">
+<input type="password" id="pass" name="pass" autocomplete="off" placeholder="Leave blank to keep the current password (or for an open network)">
 <details><summary>My network is hidden</summary>
 <label for="ssidman">Network name</label>
 <input id="ssidman" name="ssidman" autocomplete="off" placeholder="Type the exact name">
@@ -253,8 +256,7 @@ browser will warn you the connection is not private. That is expected — the se
 signs its own certificate because it has no name on the public internet.</p>
 <p class="hint" style="margin:0 0 8px"><b>Check this fingerprint matches</b> before you
 choose to continue:</p>
-<p id="fp" style="font-family:ui-monospace,monospace;font-size:11px;word-break:break-all;
-background:#f4f4f6;padding:8px;border-radius:6px;margin:0 0 8px">—</p>
+<p id="fp" class="fingerprint">—</p>
 <p class="hint" style="margin:0"><b>You should only ever see that warning once.</b>
 If it comes back later, stop and get in touch — it can mean something else is
 answering in place of your sensor.</p>
@@ -445,7 +447,7 @@ $('f').addEventListener('submit',function(e){
     show('Set up phone notifications or an MQTT broker, otherwise alerts have nowhere to go.','err');return}
   clearInterval(poll);
   $('save').disabled=true;
-  show('Saving and connecting to '+ssid+'…','busy');
+  show('Testing the Wi-Fi connection to '+ssid+'…','busy');
   var b=new URLSearchParams();
   b.set('ssid',ssid);b.set('pass',$('pass').value);
   b.set('name',$('name').value.trim()||$('name').placeholder);
@@ -461,7 +463,7 @@ $('f').addEventListener('submit',function(e){
   b.set('thr',$('thrmode').value=='1'?$('thrval').value:'0');
   b.set('quiet',$('quietsec').value);
   fetch('/api/save',{method:'POST',body:b}).then(function(r){return r.json()}).then(function(d){
-    if(d.ok){show('Saved. The device is restarting and joining '+ssid+
+    if(d.ok){show('Wi-Fi verified and settings saved. The device is restarting and joining '+ssid+
       '. This hotspot will disappear — that means it worked.','ok')}
     else{show('Save failed: '+(d.err||'unknown'),'err');$('save').disabled=false}
   }).catch(function(){
