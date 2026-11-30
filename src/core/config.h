@@ -8,7 +8,7 @@
 // Firmware version. Bumped on every release; the OTA layer records the last
 // applied version in NVS so a retained update command cannot reflash forever,
 // and the setup page shows it so a customer can tell you what they are running.
-#define FIRMWARE_VERSION "1.17.2"
+#define FIRMWARE_VERSION "1.17.3"
 
 // ---------------------------------------------------------------------------
 // 1. Identity
