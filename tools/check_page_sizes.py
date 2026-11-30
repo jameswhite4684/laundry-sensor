@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Guard the fixed-size buffers the web pages are rendered into.
+"""Guard rendered pages and the fixed-size chunks used to stream them.
 
 WHY THIS EXISTS
 ---------------
-netserver.h builds its page with snprintf into a heap buffer of a fixed size.
-snprintf TRUNCATES SILENTLY. There is no error, no crash, no log line -- the
-page is simply served cut short, and if the cut lands inside the <script> block
+netserver.h renders pages into fixed-size buffers or streams them in chunks.
+snprintf TRUNCATES SILENTLY. There is no error, no crash, no log line -- a page
+can simply be served cut short, and if the cut lands inside the <script> block
 the result is a page that looks fine and has a dead Install button.
 
 That already happened once: adding the firmware upload form pushed the render
@@ -19,6 +19,7 @@ gets measured here first.
 Run:  python3 tools/check_page_sizes.py
 """
 import html.parser
+import ast
 import re
 import sys
 from pathlib import Path
@@ -119,18 +120,221 @@ def netserver_page(fn_name, stop, args, macros):
     return fmt % args, size
 
 
+def strip_cpp_comments(text):
+    out = []
+    i = 0
+    quote = None
+    while i < len(text):
+        if quote:
+            if text[i] == "\\":
+                out.append(text[i:i + 2])
+                i += 2
+                continue
+            if text[i] == quote:
+                quote = None
+            out.append(text[i])
+            i += 1
+            continue
+        if text[i] in ('"', "'"):
+            quote = text[i]
+            out.append(text[i])
+            i += 1
+            continue
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            if end < 0:
+                break
+            out.append(" " * (end - i))
+            i = end
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0:
+                raise AssertionError("unterminated C++ comment")
+            comment = text[i:end + 2]
+            out.extend("\n" if c == "\n" else " " for c in comment)
+            i = end + 2
+            continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def cpp_code_mask(text):
+    """Replace string and character literal contents while preserving offsets."""
+    out = list(text)
+    quote = None
+    i = 0
+    while i < len(text):
+        if quote:
+            if text[i] == "\\":
+                if text[i] != "\n":
+                    out[i] = " "
+                if i + 1 < len(text) and text[i + 1] != "\n":
+                    out[i + 1] = " "
+                i += 2
+                continue
+            if text[i] == quote:
+                out[i] = " "
+                quote = None
+            elif text[i] != "\n":
+                out[i] = " "
+            i += 1
+            continue
+        if text[i] in ('"', "'"):
+            quote = text[i]
+            out[i] = " "
+        i += 1
+    return "".join(out)
+
+
+def cpp_function_body(text, signature):
+    clean = strip_cpp_comments(text)
+    mask = cpp_code_mask(clean)
+    start = mask.find(signature)
+    if start < 0:
+        raise AssertionError(f"could not find {signature}")
+    opening = mask.find("{", start)
+    if opening < 0:
+        raise AssertionError(f"could not find body for {signature}")
+    depth = 1
+    for i in range(opening + 1, len(mask)):
+        if mask[i] == "{":
+            depth += 1
+        elif mask[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return clean[opening + 1:i]
+    raise AssertionError(f"unterminated body for {signature}")
+
+
+def split_cpp_args(text):
+    mask = cpp_code_mask(text)
+    args = []
+    start = 0
+    depth = 0
+    for i, char in enumerate(mask):
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+        elif char == "," and depth == 0:
+            args.append(text[start:i].strip())
+            start = i + 1
+    args.append(text[start:].strip())
+    return args
+
+
+def cpp_call_first_args(text, name):
+    clean = strip_cpp_comments(text)
+    mask = cpp_code_mask(clean)
+    pattern = re.compile(r"\b" + re.escape(name) + r"\s*\(")
+    calls = []
+    cursor = 0
+    while True:
+        match = pattern.search(mask, cursor)
+        if not match:
+            return calls
+        opening = mask.find("(", match.start(), match.end())
+        depth = 1
+        i = opening + 1
+        while i < len(mask) and depth:
+            if mask[i] == "(":
+                depth += 1
+            elif mask[i] == ")":
+                depth -= 1
+            i += 1
+        if depth:
+            raise AssertionError(f"unterminated {name}(...) call")
+        args = split_cpp_args(clean[opening + 1:i - 1])
+        if not args:
+            raise AssertionError(f"{name}(...) has no format argument")
+        calls.append(args[0])
+        cursor = i
+
+
+def join_cpp_strings(expr, macros):
+    parts = []
+    cursor = 0
+    token = re.compile(r'"(?:\\.|[^"\\])*"|[A-Za-z_]\w*')
+    for match in token.finditer(expr):
+        if expr[cursor:match.start()].strip():
+            raise AssertionError("unexpected expression in streamed format string")
+        value = match.group()
+        if value.startswith('"'):
+            parts.append(ast.literal_eval(value))
+        elif value in macros:
+            parts.append(macros[value])
+        else:
+            raise AssertionError(f"unexpected token {value!r} in streamed format")
+        cursor = match.end()
+    if expr[cursor:].strip():
+        raise AssertionError("unexpected expression after streamed format string")
+    return "".join(parts)
+
+
 def netserver_index(macros):
-    # Worst case for every substitution: longest node name settings.h allows, a
-    # fully populated sub-line, three-digit RSSI, full ring buffer, maximum
-    # fingerprint. Order must track the format string in hIndex -- title, the
-    # sub-line inside BRAND_HEADER, machine, power, signal, cycles, fingerprint.
-    longest_name = "X" * 20
-    sub = f"{longest_name} &middot; device a4b3c2 &middot; firmware 1.2.0"
-    return netserver_page(
-        "static esp_err_t hIndex", "httpd_resp_set_type",
-        (longest_name, sub, "Washer", "100%", -100, 5120,
-         ":".join(["FF"] * 32)),
-        macros)
+    text = (SRC / "netserver.h").read_text()
+    body = cpp_function_body(text, "static esp_err_t hIndex(httpd_req_t* req)")
+    formats = cpp_call_first_args(body, "put")
+    if len(formats) != 5:
+        raise AssertionError(
+            f"hIndex streams {len(formats)} chunks, expected 5; update this guard")
+
+    # Exercise bounded dynamic fields at their output-buffer limits. Numeric
+    # values use their largest practical encodings; the page's actual total has
+    # no fixed buffer limit, but each rendered chunk must fit put()'s buffer.
+    escaped_name = "&quot;" * 20
+    escaped_field = "X" * 159
+    arguments = [
+        [escaped_name],
+        ["X" * 207, "Washer", "100%", -100, 5120],
+        [escaped_name, escaped_name,
+         " selected", " selected", " selected", " selected",
+         " checked", " checked", " checked",
+         escaped_field, escaped_field, 65535, escaped_field],
+        ["A" * 95],
+        [65535],
+    ]
+
+    chunks = []
+    for index, (fmt_expr, args) in enumerate(zip(formats, arguments), 1):
+        fmt = join_cpp_strings(fmt_expr, macros).replace("\\u2026", "…")
+        try:
+            chunks.append(fmt % tuple(args))
+        except (TypeError, ValueError) as e:
+            raise AssertionError(
+                f"hIndex chunk {index} format arguments changed: {e}") from e
+
+    buffer = re.search(r"\bchar\s+buf\[(\d+)\]\s*;", body)
+    if not buffer:
+        raise AssertionError("could not find the hIndex chunk buffer size")
+    return chunks, int(buffer.group(1))
+
+
+def check_streamed(name, chunks, budget, must_contain=()):
+    for i, chunk in enumerate(chunks, 1):
+        used = len(chunk)
+        pct = used * 100 // budget
+        ok = used < budget
+        print(f"  {name + ' chunk ' + str(i):<26} {used:>5} / {budget:<5} bytes  "
+              f"{pct:>3}%  {'ok' if ok else 'OVERFLOW'}")
+        if not ok:
+            FAILED.append(
+                f"{name} chunk {i} overflows its buffer ({used} >= {budget})")
+
+    rendered = "".join(chunks)
+    print(f"  {name + ' total streamed':<26} {len(rendered):>5} bytes")
+    try:
+        Strict().feed(rendered)
+    except Exception as e:
+        FAILED.append(f"{name} does not parse: {e}")
+    if rendered.count("</style>") != 1:
+        FAILED.append(
+            f"{name} has {rendered.count('</style>')} </style> tags, expected 1")
+    for needle in must_contain:
+        if needle not in rendered:
+            FAILED.append(f"{name} is missing {needle!r}")
 
 
 def main():
@@ -184,10 +388,10 @@ def main():
     print(f"  {'BRAND_CSS':<26} {len(m['BRAND_CSS']):>5} bytes  (shared)")
     print(f"  {'BRAND_HEADER':<26} {len(m['BRAND_HEADER']):>5} bytes  (shared)")
 
-    page, size = netserver_index(m)
-    check("netserver index", page, size,
-          must_contain=("/api/update", "/api/log.csv", "/logo.svg",
-                        "XMLHttpRequest", "type=file"))
+    chunks, chunk_size = netserver_index(m)
+    check_streamed("netserver index", chunks, chunk_size,
+                   must_contain=("/api/update", "/api/log.csv", "/logo.svg",
+                                 "XMLHttpRequest", "type=file"))
 
     # The 401 body. Rendered when a customer dismisses the browser's sign-in
     # dialog, so it is the only branded surface around an unstylable prompt.

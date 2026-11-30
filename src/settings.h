@@ -301,15 +301,11 @@ inline void applyDutyProfileDefaults(Settings& s) {
 
 // THE CADENCE THE UNIT IS ACTUALLY RUNNING, from the RUNTIME duty profile.
 //
-// These are what power.h and main.cpp read, so they -- not the compile-time
-// SLEEP_INTERVAL_* macros -- decide how the device behaves. That is what makes
-// home/commercial switchable without a reflash.
+// These are what power.h and main.cpp read, so the active runtime profile
+// determines behavior and can be changed without a reflash.
 //
-// The numbers come from config.h now. They were written out again here as bare
-// literals, so the two definitions could disagree and the macros would lose
-// silently. The old comment also claimed these returned "the portal setting if
-// the customer set one" -- there is no such override, and there never was; the
-// profile is the only input.
+// The cadence values come from config.h; the runtime profile selects which
+// set is active.
 inline uint16_t effectiveIdleInterval() {
   return settings.dutyProfile == 1 ? DUTY_IDLE_SEC_COMMERCIAL
                                    : DUTY_IDLE_SEC_HOME;

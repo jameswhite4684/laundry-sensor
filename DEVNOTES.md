@@ -37,6 +37,9 @@ This file preserves revision context that was previously embedded in production 
 
 ## Configuration history
 
+- `QT_RAIL_ENABLE` was tested against DW-01's red QT conductor on 2 Nov 2026; the setting can distinguish always-on sensor wiring from the switched STEMMA rail. The rail also powers the NeoPixel, accounting for about 1 mA of idle draw.
+- `I2C_SCAN_AT_BOOT` is a diagnostic bypass added after DW-02 lost its sensor on firmware 1.13 and recovered on 1.14. The scan performs many I2C transactions before sensor initialization, so setting it to 0 allows an otherwise identical build to test whether it contributes to a bus-startup failure.
+- The Adafruit ESP32-C6 Feather's A0 pin is GPIO1, not GPIO0. Earlier config and setup documentation incorrectly identified it as GPIO0; the board variant confirms GPIO1 and it supports deep-sleep wake.
 - The duty-profile values were previously duplicated in `config.h` and `settings.h`. Editing a cadence in `config.h` changed compile-time constants while the effective interval functions continued using hardcoded copies.
 - The motion-wake pin could float high when unconnected, causing repeated wakeups and substantial battery drain. It is now pulled low and GPIO wake is only armed when the INT wire is detected.
 - The wired-motion sleep interval originally remained 120 seconds even after wake-on-motion was detected, so a wired unit woke every two minutes and on motion. It now uses the longer idle interval that is appropriate for an accelerometer-controlled cycle start.

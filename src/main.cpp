@@ -2329,13 +2329,10 @@ void setup() {
   // On battery a single long window must not be able to confirm a start on its
   // own -- see Config::maxStartCreditSec. Capping the credit at the running
   // interval forces corroboration across several consecutive wakes.
-  // effectiveRunningInterval(), NOT the SLEEP_INTERVAL_RUNNING_SEC macro.
+  // effectiveRunningInterval(), which selects the runtime duty-profile value.
   //
-  // The macro is frozen at whatever DUTY_PROFILE was compiled in. The interval
-  // the device actually sleeps for comes from settings.dutyProfile at runtime.
-  // On a unit built for home and switched to commercial, the two disagree --
-  // 15 s cap against 30 s windows -- and the corroboration this cap exists to
-  // force stops matching the windows it is meant to span.
+  // The runtime profile selects the interval the device actually uses, including
+  // on a unit switched from home to commercial after flashing.
   cfg.maxStartCreditSec = laundry::effectiveRunningInterval();
 #endif
   laundry::dlogf("[cfg] threshold %.3f m/s^2, quiet window %lus\n",
