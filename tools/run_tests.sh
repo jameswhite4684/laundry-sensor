@@ -80,7 +80,13 @@ for f in test/*.cpp; do
   # Needs the Arduino stubs; handled above.
   [ "$b" = "compile_firmware" ] && continue
 
-  if ! g++ -std=c++17 -O1 -I src -o "$BUILD/$b" "$f" 2>"$BUILD/$b.err"; then
+  if [ "$b" = "test_hourly_history" ]; then
+    compile=(g++ -std=c++17 -O1 -DARDUINO=200 -I test/stubs -I src \
+             -o "$BUILD/$b" "$f" test/stubs/stubs.cpp)
+  else
+    compile=(g++ -std=c++17 -O1 -I src -o "$BUILD/$b" "$f")
+  fi
+  if ! "${compile[@]}" 2>"$BUILD/$b.err"; then
     printf '  %-22s BUILD FAILED\n' "$b"
     head -3 "$BUILD/$b.err" | sed 's/^/      /'
     fail=$((fail + 1))
