@@ -77,7 +77,7 @@ def from_mqtt(args):
 
 def fmt_fp(s):
     """Normalise a fingerprint so a value retyped from the setup page compares
-    equal to one computed here. Mirrors fingerprintsEqual() in src/webcert.h --
+    equal to one computed here. Mirrors fingerprintsEqual() in src/security/webcert.h --
     people will not reproduce the punctuation, and rejecting them over a colon
     would teach them to skip the check entirely."""
     hexonly = "".join(c for c in s.upper() if c in "0123456789ABCDEF")

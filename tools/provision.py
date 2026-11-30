@@ -3,7 +3,7 @@
 
     python3 provision.py --mac A4:C1:38:2B:7F:90
 
-Prints the token to store on the device. See src/provision.h for what this does
+Prints the token to store on the device. See src/security/provision.h for what this does
 and, importantly, what it does not do -- the factory secret has to live inside
 the firmware to be verified, so one flash dump from one genuine unit recovers it.
 This raises the cost of casual cloning; it is not a wall.
@@ -28,7 +28,7 @@ a = ap.parse_args()
 
 if not a.secret:
     sys.exit("Set --secret or the FACTORY_SECRET environment variable.\n"
-             "It must match FACTORY_SECRET in src/config.h exactly.")
+             "It must match FACTORY_SECRET in src/core/config.h exactly.")
 if "CHANGE-ME" in a.secret:
     sys.exit("The factory secret is still the placeholder. Change it before "
              "provisioning anything.")

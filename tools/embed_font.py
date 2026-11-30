@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate src/font_subset.h from brand/font/drumwise-subset.woff.
+"""Regenerate src/web/font_subset.h from brand/font/drumwise-subset.woff.
 
 WHY A SCRIPT
 ------------
@@ -18,7 +18,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WOFF = ROOT / "brand" / "font" / "drumwise-subset.woff"
-OUT = ROOT / "src" / "font_subset.h"
+OUT = ROOT / "src" / "web" / "font_subset.h"
 NEEDED = "drumwise"          # every character the lockup sets in this face
 
 HEADER = '''// font_subset.h - Archivo, subset to the eight glyphs in "drumwise".

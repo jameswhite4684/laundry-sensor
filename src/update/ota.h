@@ -45,8 +45,8 @@
 #include <WiFi.h>
 #include <esp_ota_ops.h>
 
-#include "config.h"
-#include "settings.h"
+#include "core/config.h"
+#include "core/settings.h"
 
 // NOTE ON THE :: PREFIX BELOW
 // --------------------------

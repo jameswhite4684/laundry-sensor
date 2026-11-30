@@ -62,10 +62,10 @@
 #include <esp_ota_ops.h>
 #include <esp_system.h>
 
-#include "config.h"
-#include "settings.h"
+#include "core/config.h"
+#include "core/settings.h"
 #if POWER_MODE == 1
-#include "power.h"
+#include "power/power.h"
 #endif
 
 namespace laundry {

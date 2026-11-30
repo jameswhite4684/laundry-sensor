@@ -7,7 +7,7 @@
 // behaviour (including the mid-cycle lulls that break naive detectors) and
 // asserts the detector reports exactly one start and one finish per load.
 
-#include "detector.h"
+#include "sensing/detector.h"
 
 #include <cmath>
 #include <cstdint>

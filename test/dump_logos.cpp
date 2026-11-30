@@ -16,7 +16,7 @@
 
 #include <cstdio>
 
-#include "logo.h"
+#include "web/logo.h"
 
 int main() {
   // One name=value pair per line. The values contain no newlines, so the script

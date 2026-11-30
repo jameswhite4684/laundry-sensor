@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "../src/battery.h"
+#include "power/battery.h"
 
 using namespace laundry;
 

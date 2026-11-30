@@ -32,27 +32,27 @@
 #include <cstddef>
 
 // The real headers, in the order main.cpp would reach them.
-#include "config.h"
-#include "settings.h"
-#include "detector.h"
-#include "i2cbus.h"
-#include "wakearm.h"
-#include "spectrum.h"
-#include "health.h"
-#include "battery.h"
-#include "datalog.h"
-#include "digest.h"
-#include "font_subset.h"
-#include "logo.h"
-#include "portal_page.h"
-#include "webcert.h"
-#include "ota.h"
-#include "provision.h"
-#include "burst.h"
-#include "netserver.h"
-#include "portal.h"
+#include "core/config.h"
+#include "core/settings.h"
+#include "sensing/detector.h"
+#include "sensing/i2cbus.h"
+#include "power/wakearm.h"
+#include "sensing/spectrum.h"
+#include "health/health.h"
+#include "power/battery.h"
+#include "health/datalog.h"
+#include "security/digest.h"
+#include "web/font_subset.h"
+#include "web/logo.h"
+#include "web/portal_page.h"
+#include "security/webcert.h"
+#include "update/ota.h"
+#include "security/provision.h"
+#include "sensing/burst.h"
+#include "web/netserver.h"
+#include "web/portal.h"
 #if POWER_MODE == 1
-#include "power.h"      // where RtcState lives; guarded exactly as main.cpp does
+#include "power/power.h"      // where RtcState lives; guarded exactly as main.cpp does
 #endif
 
 // The firmware's globals. settings.h and power.h declare these `extern`, so any

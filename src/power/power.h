@@ -49,13 +49,13 @@
 #include <sys/time.h>
 #include <string.h>
 
-#include "i2cbus.h"
-#include "battery.h"
-#include "config.h"
-#include "detector.h"
-#include "settings.h"
-#include "sleepclock.h"
-#include "wakearm.h"
+#include "sensing/i2cbus.h"
+#include "power/battery.h"
+#include "core/config.h"
+#include "sensing/detector.h"
+#include "core/settings.h"
+#include "power/sleepclock.h"
+#include "power/wakearm.h"
 
 namespace laundry {
 

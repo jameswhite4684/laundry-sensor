@@ -33,17 +33,17 @@
 #include <Update.h>
 #endif
 
-#include "config.h"
+#include "core/config.h"
 #if DATALOG_ENABLED
-#include "datalog.h"
-#include "diag.h"
+#include "health/datalog.h"
+#include "core/diag.h"
 #endif
-#include "detector.h"
-#include "font_subset.h"
-#include "portal_page.h"
-#include "settings_api.h"
-#include "status.h"
-#include "settings.h"
+#include "sensing/detector.h"
+#include "web/font_subset.h"
+#include "web/portal_page.h"
+#include "web/settings_api.h"
+#include "web/status.h"
+#include "core/settings.h"
 
 namespace laundry {
 

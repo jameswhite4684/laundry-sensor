@@ -44,7 +44,7 @@ NOT_SUITES="replay dump_logos dump_pages"
 #
 # IT LINKS, it does not merely parse. That distinction is not academic:
 #
-#   src/settings.h declared  extern Settings settings;
+#   src/core/settings.h declared  extern Settings settings;
 #   nothing anywhere defined it
 #
 # -fsyntax-only passed. All 327 assertions passed. `pio run` failed with

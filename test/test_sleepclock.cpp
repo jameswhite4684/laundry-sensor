@@ -20,7 +20,7 @@
 
 #include <cstdio>
 
-#include "../src/sleepclock.h"
+#include "power/sleepclock.h"
 
 using namespace laundry;
 

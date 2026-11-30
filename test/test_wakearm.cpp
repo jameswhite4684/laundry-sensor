@@ -17,7 +17,7 @@
 
 #include <cstdio>
 
-#include "../src/wakearm.h"
+#include "power/wakearm.h"
 
 using namespace laundry;
 

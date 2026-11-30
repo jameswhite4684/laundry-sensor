@@ -18,30 +18,30 @@
 
 #include <driver/gpio.h>
 #include <esp_log.h>
-#include "config.h"
-#include "detector.h"
-#include "i2cbus.h"
-#include "diag.h"
-#include "thermal.h"
-#include "settings.h"
-#include "portal.h"
+#include "core/config.h"
+#include "sensing/detector.h"
+#include "sensing/i2cbus.h"
+#include "core/diag.h"
+#include "sensing/thermal.h"
+#include "core/settings.h"
+#include "web/portal.h"
 #if NETSERVER_ENABLED
-#include "netserver.h"
-#include "webcert.h"
+#include "web/netserver.h"
+#include "security/webcert.h"
 #endif
 #if OTA_ENABLED
-#include "ota.h"
+#include "update/ota.h"
 #endif
-#include "provision.h"
+#include "security/provision.h"
 #if DATALOG_ENABLED
-#include "datalog.h"
+#include "health/datalog.h"
 #endif
 #include <Preferences.h>
 
 #if HEALTH_ENABLED
-#include "burst.h"
-#include "health.h"
-#include "spectrum.h"
+#include "sensing/burst.h"
+#include "health/health.h"
+#include "sensing/spectrum.h"
 #if HEALTH_PERSIST
 #include <Preferences.h>
 #endif
@@ -61,7 +61,7 @@
 laundry::Settings laundry::settings;
 
 #if POWER_MODE == 1
-#include "power.h"
+#include "power/power.h"
 // RTC memory survives deep sleep. Everything the state machine needs to carry
 // between wakes lives here.
 RTC_DATA_ATTR laundry::RtcState laundry::rtc;

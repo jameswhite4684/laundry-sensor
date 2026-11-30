@@ -333,7 +333,7 @@ trigger.
 
 That was proven on DW-01, 27 Sep 2026: two dryer cycles produced nothing, and
 there was no way to find out why without opening the case. The diag ring
-(`src/diag.h`) now preserves the boot log across wakes so a portal visit can read
+(`src/core/diag.h`) now preserves the boot log across wakes so a portal visit can read
 it — but getting to the portal still means a button behind epoxy.
 
 ### The idea

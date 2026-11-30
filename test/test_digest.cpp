@@ -11,8 +11,8 @@
 #include <cstdio>
 #include <cstring>
 
-#include "../src/digest.h"
-#include "../src/webcert.h"
+#include "security/digest.h"
+#include "security/webcert.h"
 
 using namespace laundry;
 

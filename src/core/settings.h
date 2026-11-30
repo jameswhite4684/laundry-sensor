@@ -26,7 +26,7 @@
 #include <WiFi.h>
 #include <esp_mac.h>   // esp_read_mac() -- efuse, works before WiFi init
 
-#include "config.h"
+#include "core/config.h"
 
 namespace laundry {
 

@@ -19,8 +19,8 @@
 #include <Arduino.h>
 #include <Preferences.h>
 
-#include "config.h"
-#include "settings.h"
+#include "core/config.h"
+#include "core/settings.h"
 
 namespace laundry {
 

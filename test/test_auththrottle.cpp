@@ -12,8 +12,8 @@
 #include <cmath>
 #include <cstdio>
 
-#include "../src/config.h"
-#include "../src/netserver.h"
+#include "core/config.h"
+#include "web/netserver.h"
 
 using namespace laundry;
 

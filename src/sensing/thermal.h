@@ -51,7 +51,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 
-#include "config.h"
+#include "core/config.h"
 
 namespace laundry {
 

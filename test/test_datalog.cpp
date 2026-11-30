@@ -2,7 +2,7 @@
 // collected data and are discovered far too late to fix the data.
 //
 //   g++ -std=c++17 -O2 -I../src test_datalog.cpp -o t && ./t
-#include "datalog.h"
+#include "health/datalog.h"
 #include <cstdio>
 #include <set>
 #include <string>

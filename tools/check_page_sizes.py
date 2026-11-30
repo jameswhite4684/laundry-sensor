@@ -111,7 +111,7 @@ def expand_brand_macros(fmt, macros):
 
 
 def netserver_page(fn_name, stop, args, macros):
-    text = (SRC / "netserver.h").read_text()
+    text = (SRC / "web" / "netserver.h").read_text()
     block = text.split(fn_name)[1].split(stop)[0]
     size = int(re.search(r"snprintf\(body, (\d+),", block).group(1))
     fmt = joined_literals(block.split(f"snprintf(body, {size},")[1])
@@ -274,7 +274,7 @@ def join_cpp_strings(expr, macros):
 
 
 def netserver_index(macros):
-    text = (SRC / "netserver.h").read_text()
+    text = (SRC / "web" / "netserver.h").read_text()
     body = cpp_function_body(text, "static esp_err_t hIndex(httpd_req_t* req)")
     formats = cpp_call_first_args(body, "put")
     if len(formats) != 5:
@@ -408,7 +408,7 @@ def main():
           must_contain=("class=brand", "class=lock", ">drum", "wise</span>",
                         "f.woff", "Try again", "admin"))
 
-    portal = (SRC / "portal_page.h").read_text()
+    portal = (SRC / "web" / "portal_page.h").read_text()
     inner = portal.split('R"HTML(')[1].rsplit(')HTML"', 1)[0]
     # The portal is served straight from PROGMEM, so there is no buffer to burst.
     # The only limit is flash, and 1.875 MB per slot makes that a non-issue --
