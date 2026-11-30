@@ -1,0 +1,9 @@
+#pragma once
+// Host-build stub for esp_log.h.
+//
+// main.cpp silences the IDF's I2C error spam with esp_log_level_set(), added
+// after a presence probe buried the diagnostics it was meant to surface.
+typedef enum { ESP_LOG_NONE = 0, ESP_LOG_ERROR, ESP_LOG_WARN,
+               ESP_LOG_INFO, ESP_LOG_DEBUG, ESP_LOG_VERBOSE } esp_log_level_t;
+
+void esp_log_level_set(const char* tag, esp_log_level_t level);

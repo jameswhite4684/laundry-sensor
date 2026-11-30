@@ -67,6 +67,9 @@ esp_err_t httpd_resp_send_err(httpd_req_t* r, httpd_err_code_t e, const char* m)
 esp_err_t httpd_req_get_hdr_value_str(httpd_req_t* r, const char* f, char* v, size_t n);
 size_t httpd_req_get_hdr_value_len(httpd_req_t* r, const char* f);
 int httpd_req_recv(httpd_req_t* r, char* buf, size_t n);
+// Query-string reader. esp_http_server has no form-body parser, so settings
+// writes arrive as query parameters even on POST -- see settings_api.h.
+size_t httpd_req_get_url_query_len(httpd_req_t* r);
 esp_err_t httpd_req_get_url_query_str(httpd_req_t* r, char* buf, size_t n);
 esp_err_t httpd_query_key_value(const char* q, const char* k, char* v, size_t n);
 esp_err_t httpd_resp_send_500(httpd_req_t* r);

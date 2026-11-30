@@ -20,8 +20,13 @@ class WiFiClass {
  public:
   wl_status_t begin(const char*, const char* = nullptr) { return WL_CONNECTED; }
   wl_status_t status() { return WL_CONNECTED; }
-  void disconnect(bool = false) {}
-  void mode(int) {}
+  // Two-arg form used by the Wi-Fi recovery path: disconnect(wifioff, eraseap).
+  void disconnect(bool = false, bool = false) {}
+  // Suppresses the Arduino core's duplicate NVS copy of the credentials. The
+  // application stores its own, and the duplicate helped exhaust a 20 KB NVS
+  // partition -- see "Wi-Fi and NVS exhaustion" in devnotes.md.
+  void persistent(bool) {}
+  bool mode(int) { return true; }
   bool softAP(const char*, const char* = nullptr, int = 1, int = 0, int = 4) { return true; }
   void softAPdisconnect(bool = false) {}
   IPAddress localIP() { return IPAddress(); }
@@ -29,6 +34,12 @@ class WiFiClass {
   String macAddress() { return String(); }
   uint8_t* macAddress(uint8_t* m) { return m; }
   int RSSI() { return -58; }
+  // RSSI alone is not a measurement: with several APs in one house, readings
+  // from different radios were once compared as if they showed an antenna
+  // change. BSSID and channel are logged alongside it everywhere.
+  String BSSIDstr() { return String("E4:C3:2A:E5:A7:FA"); }
+  uint8_t* BSSID() { static uint8_t b[6] = {0xE4,0xC3,0x2A,0xE5,0xA7,0xFA}; return b; }
+  int channel() { return 6; }
   String SSID() { return String(); }
   // Full signature: the portal starts an ASYNC scan with an explicit
   // per-channel dwell, because a blocking scan froze the whole web server --

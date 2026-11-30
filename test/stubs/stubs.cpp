@@ -200,3 +200,26 @@ int mbedtls_mpi_fill_random(mbedtls_mpi*, size_t,
 void mbedtls_x509_crt_init(mbedtls_x509_crt*) {}
 void mbedtls_x509_crt_free(mbedtls_x509_crt*) {}
 int mbedtls_x509_crt_parse(mbedtls_x509_crt*, const unsigned char*, size_t) { return 0; }
+
+// ---------------------------------------------------------------------------
+// ESP-IDF symbols used by main.cpp but absent on the host build.
+//
+// gpio_hold_dis   releases pad latches left by deep sleep (setup())
+// esp_reset_reason distinguishes a deep-sleep wake from a cold boot, which
+//                 governs diag-ring capture and the retained-log dump
+// esp_log_level_set silences the IDF's I2C error spam
+//
+// esp_reset_reason returns ESP_RST_POWERON so host tests see a cold boot --
+// the path that captures the full banner, which is what the page and log tests
+// exercise.
+// ---------------------------------------------------------------------------
+#include <driver/gpio.h>
+#include <esp_log.h>
+#include <esp_system.h>
+
+esp_err_t gpio_hold_dis(gpio_num_t) { return 0; }
+esp_reset_reason_t esp_reset_reason() { return ESP_RST_POWERON; }
+uint32_t esp_get_free_heap_size() { return 200000; }
+uint32_t esp_get_minimum_free_heap_size() { return 180000; }
+void esp_log_level_set(const char*, esp_log_level_t) {}
+size_t httpd_req_get_url_query_len(httpd_req_t*) { return 0; }
