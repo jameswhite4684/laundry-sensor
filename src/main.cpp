@@ -23,6 +23,7 @@
 #include "sensing/i2cbus.h"
 #include "core/diag.h"
 #include "sensing/thermal.h"
+#include "core/hourly_history.h"
 #include "core/settings.h"
 #include "web/portal.h"
 #if NETSERVER_ENABLED
@@ -1221,26 +1222,20 @@ static void batteryWake() {
     // nothing, and NVS wear-levels on top of that. A record that survives
     // brownouts, resets and reflashes is worth far more than the write budget.
     //
-    // Fixed 32-slot ring: roughly a day and a half at one an hour, keyed by
-    // slot number so the newest overwrites the oldest without rewriting the lot.
+    // Keep only the newest 32 summaries in one NVS blob. This avoids a separate
+    // key per hour, which exhausted the small NVS partition on long-running units.
     {
-      struct HourStat {
-        uint32_t minutes;
-        uint32_t motion;
-        uint32_t timer;
-        float peakRms;
-        int16_t battPct;
-        int16_t mv;
-      } hs = {
+      laundry::HourlySummary summary = {
           (uint32_t)((laundry::rtc.virtualMs - laundry::rtc.lastSummaryMs) / 60000UL),
           laundry::rtc.sumMotion, laundry::rtc.sumTimer,
           laundry::rtc.sumPeakRms, (int16_t)batteryPercent(),
           (int16_t)(fuelGaugeOk ? (int)(fuelGauge.cellVoltage() * 1000.0f) : -1)};
-      const uint32_t slot = prefs.getUInt("hrslot", 0);
-      char key[12];
-      snprintf(key, sizeof(key), "hr%lu", (unsigned long)(slot % 128));
-      prefs.putBytes(key, &hs, sizeof(hs));
-      prefs.putUInt("hrslot", slot + 1);
+      laundry::HourlyHistory history = {};
+      bool persisted = false;
+      if (!laundry::loadHourlyHistory(prefs, history, persisted) ||
+          !laundry::saveHourlySummary(prefs, history, summary)) {
+        laundry::dlogln("[hour] history save failed; NVS may be full");
+      }
     }
     laundry::rtc.lastSummaryMs = laundry::rtc.virtualMs;
     laundry::rtc.sumMotion = 0;
@@ -1837,17 +1832,21 @@ void setup() {
   // the record that actually survives -- see the note at the write site.
   {
     Preferences hp;
-    if (hp.begin("laundry", true)) {
-      const uint32_t slot = hp.getUInt("hrslot", 0);
-      if (slot > 0) {
+    if (hp.begin("laundry", false)) {
+      laundry::HourlyHistory history = {};
+      bool persisted = false;
+      if (laundry::loadHourlyHistory(hp, history, persisted) &&
+        history.nextSlot > 0) {
         Serial.println("---- hourly history (oldest first) ----");
-        const uint32_t first = (slot > 128) ? slot - 128 : 0;
+        const uint32_t slot = history.nextSlot;
+        const uint32_t first =
+            (slot > laundry::HOURLY_HISTORY_SLOTS)
+                ? slot - laundry::HOURLY_HISTORY_SLOTS
+                : 0;
         for (uint32_t i = first; i < slot; ++i) {
-          struct { uint32_t minutes, motion, timer; float peakRms;
-                   int16_t battPct, mv; } hs = {};
-          char key[12];
-          snprintf(key, sizeof(key), "hr%lu", (unsigned long)(i % 128));
-          if (hp.getBytes(key, &hs, sizeof(hs)) == sizeof(hs)) {
+          const uint32_t index = i % laundry::HOURLY_HISTORY_SLOTS;
+          if (history.validMask & (uint32_t(1) << index)) {
+            const laundry::HourlySummary& hs = history.slots[index];
             Serial.printf("[hr %lu] +%lum motion %lu timer %lu peak %.3f "
                           "batt %d%% %dmV\n",
                           (unsigned long)i, (unsigned long)hs.minutes,
