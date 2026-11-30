@@ -762,9 +762,20 @@ static void ensureWifi() {
   if (now - lastAttempt < 30000) return;
   lastAttempt = now;
 
-  laundry::dlogf("[wifi] reconnecting (status %d)\n",
-                static_cast<int>(WiFi.status()));
-  WiFi.reconnect();
+  const int status = static_cast<int>(WiFi.status());
+  if (status == WL_STOPPED) {
+    const bool modeStarted = WiFi.mode(WIFI_STA);
+    const auto beginStatus =
+        WiFi.begin(laundry::settings.wifiSsid, laundry::settings.wifiPass);
+    laundry::dlogf(
+        "[wifi] station restart mode=%s begin=%d status=%d\n",
+        modeStarted ? "ok" : "failed", static_cast<int>(beginStatus),
+        static_cast<int>(WiFi.status()));
+  } else {
+    const bool reconnectStarted = WiFi.reconnect();
+    laundry::dlogf("[wifi] reconnect status=%d request=%s\n", status,
+                   reconnectStarted ? "ok" : "failed");
+  }
 }
 #endif
 
@@ -2528,10 +2539,11 @@ void setup() {
   // reconciled. Here there is no sleep to return to, so this is set once.
   laundry::configureForSampling(LIS3DH_ADDR);
 
-  WiFi.mode(WIFI_STA);
+  const bool modeStarted = WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);  // keeps MQTT responsive; irrelevant on USB power
   WiFi.setHostname((String("laundry-") + laundry::deviceId()).c_str());
-  WiFi.begin(laundry::settings.wifiSsid, laundry::settings.wifiPass);
+  const auto beginStatus =
+      WiFi.begin(laundry::settings.wifiSsid, laundry::settings.wifiPass);
   Serial.print("[wifi] connecting");
   for (int i = 0; i < 80 && WiFi.status() != WL_CONNECTED; ++i) {
     delay(250);
@@ -2552,8 +2564,11 @@ void setup() {
     configTime(0, 0, "pool.ntp.org", "time.nist.gov");
 #endif
   } else {
-    laundry::dlogf("[wifi] not connected (status %d), will retry in background\n",
-                   static_cast<int>(WiFi.status()));
+    laundry::dlogf(
+        "[wifi] not connected (status %d, mode %s, begin %d), will retry in "
+        "background\n",
+        static_cast<int>(WiFi.status()), modeStarted ? "ok" : "failed",
+        static_cast<int>(beginStatus));
   }
 
 #if MQTT_ENABLED
