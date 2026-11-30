@@ -175,4 +175,108 @@ OtaRequest parseOtaCommand(
     return r;
 }
 
+bool otaApply(
+    const OtaRequest& req,
+    int batteryPct)
+{
+    if (!req.valid) {
+        Serial.println("[ota] malformed command, ignored");
+        return false;
+    }
+
+    if (WiFi.status() != WL_CONNECTED) {
+        Serial.println("[ota] no network");
+        return false;
+    }
+
+    if (batteryPct >= 0 &&
+        batteryPct < OTA_MIN_BATTERY_PCT)
+    {
+        Serial.printf(
+            "[ota] refusing at %d%% battery (need %d%%)\n",
+            batteryPct,
+            OTA_MIN_BATTERY_PCT);
+
+        return false;
+    }
+
+    Serial.printf(
+        "[ota] fetching %s (version %s)\n",
+        req.url,
+        req.version[0] ? req.version : "?");
+
+    WiFiClient client;
+    HTTPClient http;
+
+    if (!http.begin(client, req.url)) {
+        Serial.println("[ota] bad URL");
+        return false;
+    }
+
+    const int code = http.GET();
+
+    if (code != 200) {
+        Serial.printf("[ota] HTTP %d\n", code);
+        http.end();
+        return false;
+    }
+
+    const int total = http.getSize();
+
+    if (total <= 0) {
+        Serial.println(
+            "[ota] server did not give a content length");
+
+        http.end();
+        return false;
+    }
+
+    if (!::Update.begin(
+            (size_t)total,
+            U_FLASH))
+    {
+        Serial.printf(
+            "[ota] cannot begin: %s\n",
+            ::Update.errorString());
+
+        http.end();
+        return false;
+    }
+
+    ::Update.setMD5(req.md5);
+
+    const size_t written =
+        ::Update.writeStream(*http.getStreamPtr());
+
+    http.end();
+
+    if (written != (size_t)total) {
+        Serial.printf(
+            "[ota] short write %u/%d\n",
+            (unsigned)written,
+            total);
+
+        ::Update.abort();
+        return false;
+    }
+
+    if (!::Update.end(true)) {
+        Serial.printf(
+            "[ota] rejected: %s\n",
+            ::Update.errorString());
+
+        return false;
+    }
+
+    Serial.println(
+        "[ota] installed, rebooting into the new slot");
+
+    Serial.flush();
+    delay(200);
+
+    ESP.restart();
+
+    return true;
+}
+
 }  // namespace laundry

@@ -92,74 +92,9 @@ void otaRecordApplied(
 
 // Download and install. Returns false and leaves the running firmware untouched
 // on any failure. On success it reboots and does not return.
-inline bool otaApply(const OtaRequest& req, int batteryPct) {
-  if (!req.valid) {
-    Serial.println("[ota] malformed command, ignored");
-    return false;
-  }
-  if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("[ota] no network");
-    return false;
-  }
-  if (batteryPct >= 0 && batteryPct < OTA_MIN_BATTERY_PCT) {
-    Serial.printf("[ota] refusing at %d%% battery (need %d%%)\n", batteryPct,
-                  OTA_MIN_BATTERY_PCT);
-    return false;
-  }
-
-  Serial.printf("[ota] fetching %s (version %s)\n", req.url,
-                req.version[0] ? req.version : "?");
-
-  WiFiClient client;
-  HTTPClient http;
-  if (!http.begin(client, req.url)) {
-    Serial.println("[ota] bad URL");
-    return false;
-  }
-  const int code = http.GET();
-  if (code != 200) {
-    Serial.printf("[ota] HTTP %d\n", code);
-    http.end();
-    return false;
-  }
-
-  const int total = http.getSize();
-  if (total <= 0) {
-    Serial.println("[ota] server did not give a content length");
-    http.end();
-    return false;
-  }
-
-  // U_FLASH writes to the inactive OTA slot; the running image is not touched
-  // until the bootloader is repointed at the end.
-  if (!::Update.begin((size_t)total, U_FLASH)) {
-    Serial.printf("[ota] cannot begin: %s\n", ::Update.errorString());
-    http.end();
-    return false;
-  }
-  // Integrity only -- authenticity is the signature checked by the OTA layer.
-  ::Update.setMD5(req.md5);
-
-  const size_t written = ::Update.writeStream(*http.getStreamPtr());
-  http.end();
-
-  if (written != (size_t)total) {
-    Serial.printf("[ota] short write %u/%d\n", (unsigned)written, total);
-    ::Update.abort();
-    return false;
-  }
-  if (!::Update.end(true)) {
-    // Reaches here on MD5 mismatch and on signature rejection.
-    Serial.printf("[ota] rejected: %s\n", ::Update.errorString());
-    return false;
-  }
-
-  Serial.println("[ota] installed, rebooting into the new slot");
-  Serial.flush();
-  delay(200);
-  ESP.restart();
-  return true;  // not reached
-}
+bool otaApply(
+    const OtaRequest& req,
+    int batteryPct);
 
 // ---------------------------------------------------------------------------
 // Rollback confirmation
