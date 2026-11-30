@@ -24,7 +24,7 @@
 
 namespace laundry {
 
-enum class SaveResult { Ok, NoSsid };
+enum class SaveResult { Ok, NoSsid, StorageError };
 
 // The machine-type default for the quiet window. Kept as a function because it
 // is needed in two places and getting it wrong is silent.
@@ -52,6 +52,7 @@ inline SaveResult applySettings(ArgFn arg, Preferences& prefs) {
   // is what made a one-field tweak carry a password it did not need.
   if (!settings.configured && !has("ssid")) return SaveResult::NoSsid;
 
+  const Settings previous = settings;
   const bool ssidProvided = has("ssid");
   const String incomingSsid = arg("ssid");
   const bool networkChanged =
@@ -142,7 +143,11 @@ inline SaveResult applySettings(ArgFn arg, Preferences& prefs) {
   }
 
   settings.configured = true;
-  settingsSave(prefs);
+  if (!settingsSave(prefs)) {
+    settings = previous;
+    Serial.println("[cfg] save failed: settings were not written to NVS");
+    return SaveResult::StorageError;
+  }
 
   Serial.printf("[cfg] saved: ssid=%s name=%s type=%u quiet=%us\n",
                 settings.wifiSsid, settings.nodeName, settings.machineType,

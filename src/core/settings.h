@@ -251,10 +251,11 @@ inline bool settingsLoad(Preferences& prefs) {
   return false;
 }
 
-inline void settingsSave(Preferences& prefs) {
+inline bool settingsSave(Preferences& prefs) {
   settings.magic = SETTINGS_MAGIC;
   settings.version = SETTINGS_VERSION;
-  prefs.putBytes("settings", &settings, sizeof(settings));
+  return prefs.putBytes("settings", &settings, sizeof(settings)) ==
+         sizeof(settings);
 }
 
 // TWO KEYS ARE DELIBERATELY NOT REMOVED. Both omissions are load-bearing, so

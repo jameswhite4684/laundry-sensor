@@ -753,16 +753,18 @@ static void healthOnCycleFinished(uint32_t durationSec) {
 // is how the real ones get missed. Guarded with the same condition as its use.
 #if POWER_MODE != 1
 static void ensureWifi() {
-  static uint32_t lastAttempt = 0;
+  // Give the initial boot connection time to finish. Restarting it every ten
+  // seconds could keep a slower association from ever completing.
+  static uint32_t lastAttempt = millis();
   if (WiFi.status() == WL_CONNECTED) return;
 
   const uint32_t now = millis();
-  if (now - lastAttempt < 10000) return;
+  if (now - lastAttempt < 30000) return;
   lastAttempt = now;
 
-  laundry::dlogln("[wifi] reconnecting");
-  WiFi.disconnect();
-  WiFi.begin(laundry::settings.wifiSsid, laundry::settings.wifiPass);
+  laundry::dlogf("[wifi] reconnecting (status %d)\n",
+                static_cast<int>(WiFi.status()));
+  WiFi.reconnect();
 }
 #endif
 
@@ -2531,7 +2533,7 @@ void setup() {
   WiFi.setHostname((String("laundry-") + laundry::deviceId()).c_str());
   WiFi.begin(laundry::settings.wifiSsid, laundry::settings.wifiPass);
   Serial.print("[wifi] connecting");
-  for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; ++i) {
+  for (int i = 0; i < 80 && WiFi.status() != WL_CONNECTED; ++i) {
     delay(250);
     Serial.print(".");
   }
@@ -2550,7 +2552,8 @@ void setup() {
     configTime(0, 0, "pool.ntp.org", "time.nist.gov");
 #endif
   } else {
-    laundry::dlogln("[wifi] not connected, will retry in background");
+    laundry::dlogf("[wifi] not connected (status %d), will retry in background\n",
+                   static_cast<int>(WiFi.status()));
   }
 
 #if MQTT_ENABLED

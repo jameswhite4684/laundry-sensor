@@ -561,6 +561,12 @@ class Portal {
                    "{\"ok\":false,\"err\":\"no network chosen\"}");
       return;
     }
+    if (r == laundry::SaveResult::StorageError) {
+      server_.send(500, "application/json",
+                   "{\"ok\":false,\"err\":\"Could not save settings to the "
+                   "device; settings were not changed.\"}");
+      return;
+    }
     Serial.println("[portal] Wi-Fi validated; settings saved");
     server_.send(200, "application/json", "{\"ok\":true}");
     saved_ = true;
