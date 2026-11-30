@@ -274,8 +274,10 @@ whole reason for building this.
 
 ## Home Assistant
 
-With `MQTT_ENABLED 1` and `HA_DISCOVERY 1`, four entities appear automatically
-under one device — no YAML needed for setup:
+MQTT support is included but **off by default**. In the setup or maintenance
+portal, enable MQTT and enter your broker address to turn it on for that unit.
+With `HA_DISCOVERY 1`, entities then appear automatically under one device — no
+YAML needed for setup:
 
 | Entity | Type |
 |---|---|

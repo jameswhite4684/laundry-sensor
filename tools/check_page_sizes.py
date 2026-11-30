@@ -292,7 +292,7 @@ def netserver_index(macros):
         [escaped_name, escaped_name,
          " selected", " selected", " selected", " selected",
          " checked", " checked", " checked",
-         escaped_field, escaped_field, 65535, escaped_field],
+         escaped_field, " checked", escaped_field, 65535, escaped_field],
         ["A" * 95],
         [65535],
     ]

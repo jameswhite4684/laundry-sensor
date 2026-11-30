@@ -193,6 +193,7 @@ border-radius:6px;margin:0 0 8px}
 <p class="hint" id="alerthint"></p>
 <button type="button" class="wide" id="test">Send a test notification</button>
 <details><summary>Home Assistant / MQTT (optional)</summary>
+<label class="ck"><input type="checkbox" id="mqttOn"> Enable MQTT</label>
 <label for="mhost">Broker address</label>
 <input id="mhost" name="mhost" autocomplete="off" placeholder="192.168.1.10">
 <div class="row">
@@ -201,7 +202,7 @@ border-radius:6px;margin:0 0 8px}
 </div>
 <label for="mpass">Password</label>
 <input type="password" id="mpass" name="mpass" autocomplete="off">
-<p class="hint">Leave the address blank to skip. Entities appear automatically via MQTT discovery.</p>
+<p class="hint">Off by default. Turn it on and enter a broker address to publish Home Assistant entities. Turning it off keeps the saved broker details.</p>
 </details>
 </fieldset>
 
@@ -316,17 +317,22 @@ function updateAlertHint(){
   $('dutyhint').textContent = commercial
     ? 'Sixty machines finishing all day is noise, so finish alerts default to off here.'
     : '';
+  var mqttOn=$('mqttOn').checked&&!!$('mhost').value.trim();
+  var mqttHint=mqttOn?' Status and battery data are still published to MQTT.':'';
   var n=0;
   if($('aDone').checked)n++; if($('aRemind').checked)n++; if($('aHealth').checked)n++;
   $('alerthint').textContent = n===0
-    ? 'No notifications will be sent. Status is still published to MQTT, so a dashboard keeps working.'
+    ? 'No phone notifications will be sent.'+mqttHint
     : (commercial && !$('aDone').checked
-        ? 'Faults only. Machine status still goes to MQTT for your dashboard.'
+        ? 'Faults only.'+mqttHint
         : '');
 }
 $('duty').addEventListener('change',applyDutyDefaults);
 ['aDone','aRemind','aHealth'].forEach(function(i){
   $(i).addEventListener('change',updateAlertHint)});
+['mqttOn','mhost'].forEach(function(i){
+  $(i).addEventListener('change',updateAlertHint);
+  $(i).addEventListener('input',updateAlertHint)});
 
 $('mtype').addEventListener('change',function(){
   mark();
@@ -408,6 +414,8 @@ fetch('/api/settings').then(function(r){return r.json()}).then(function(d){
   if(d.ntfy){$('ntfy').value=d.ntfy}
   else if(d.hasNtfy){$('ntfy').placeholder='(already set \u2014 leave blank to keep)'}
   $('mhost').value=d.mhost||'';$('mport').value=d.mport||1883;$('muser').value=d.muser||'';
+  $('mqttOn').checked=!!d.mqttEnabled;
+  updateAlertHint();
   if(typeof d.aDone!=='undefined'){
     $('aDone').checked=!!d.aDone;
     $('aRemind').checked=!!d.aRemind;
@@ -443,7 +451,9 @@ $('f').addEventListener('submit',function(e){
   var ssid=$('ssidman').value.trim()||$('ssid').value;
   if(!ssid){show('Choose a Wi-Fi network.','err');return}
   var anyAlert=$('aDone').checked||$('aRemind').checked||$('aHealth').checked;
-  if(anyAlert&&!$('ntfy').value.trim()&&!$('mhost').value.trim()&&!hasNtfy){
+  var mqttOn=$('mqttOn').checked,mqttHost=$('mhost').value.trim();
+  if(mqttOn&&!mqttHost){show('Enter a broker address or turn MQTT off.','err');return}
+  if(anyAlert&&!$('ntfy').value.trim()&&!(mqttOn&&mqttHost)&&!hasNtfy){
     show('Set up phone notifications or an MQTT broker, otherwise alerts have nowhere to go.','err');return}
   clearInterval(poll);
   $('save').disabled=true;
@@ -453,7 +463,8 @@ $('f').addEventListener('submit',function(e){
   b.set('name',$('name').value.trim()||$('name').placeholder);
   b.set('mtype',$('mtype').value);b.set('duty',$('duty').value);
   b.set('ntfy',$('ntfy').value.trim());
-  b.set('mhost',$('mhost').value.trim());b.set('mport',$('mport').value);
+  b.set('mqtt',mqttOn?'1':'0');
+  b.set('mhost',mqttHost);b.set('mport',$('mport').value);
   b.set('muser',$('muser').value);b.set('mpass',$('mpass').value);
   var al=[];
   if($('aDone').checked)al.push('done');

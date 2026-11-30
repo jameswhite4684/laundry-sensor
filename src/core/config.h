@@ -33,11 +33,11 @@
 // 3. MQTT / Home Assistant
 // ---------------------------------------------------------------------------
 
-#define MQTT_ENABLED 1
-#define MQTT_HOST "192.168.1.10"   // your Home Assistant / Mosquitto IP
+#define MQTT_ENABLED 1  // Compile MQTT support; fresh device settings default off.
+#define MQTT_HOST ""
 #define MQTT_PORT 1883
-#define MQTT_USER "mqtt-user"
-#define MQTT_PASSWORD "mqtt-password"
+#define MQTT_USER ""
+#define MQTT_PASSWORD ""
 
 // Publish Home Assistant MQTT Discovery config so entities appear
 // automatically. Requires the MQTT integration in HA.

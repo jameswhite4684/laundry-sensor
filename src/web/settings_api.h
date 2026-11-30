@@ -24,7 +24,13 @@
 
 namespace laundry {
 
-enum class SaveResult { Ok, NoSsid, StorageError };
+enum class SaveResult {
+  Ok,
+  NoSsid,
+  NoMqttHost,
+  InvalidMqttState,
+  StorageError
+};
 
 // The machine-type default for the quiet window. Kept as a function because it
 // is needed in two places and getting it wrong is silent.
@@ -118,7 +124,18 @@ inline SaveResult applySettings(ArgFn arg, Preferences& prefs) {
   settings.ntfyEnabled = settings.ntfyTopic[0] != 0;
 
   if (has("mhost")) strlcpy(settings.mqttHost, arg("mhost").c_str(), sizeof(settings.mqttHost));
-  settings.mqttEnabled = settings.mqttHost[0] != 0;
+  if (has("mqtt")) {
+    const String enabled = arg("mqtt");
+    if (enabled != "0" && enabled != "1") {
+      settings = previous;
+      return SaveResult::InvalidMqttState;
+    }
+    if (enabled == "1" && settings.mqttHost[0] == 0) {
+      settings = previous;
+      return SaveResult::NoMqttHost;
+    }
+    settings.mqttEnabled = enabled == "1";
+  }
   if (has("mport")) {
     const int port = arg("mport").toInt();
     settings.mqttPort = (port > 0 && port < 65536) ? (uint16_t)port : 1883;

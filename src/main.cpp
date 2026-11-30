@@ -331,6 +331,7 @@ static void discoverEntity(const char* component, const char* key,
 
 static void publishDiscovery() {
 #if MQTT_ENABLED && HA_DISCOVERY
+  if (!laundry::settings.mqttEnabled || !laundry::settings.mqttHost[0]) return;
   // SAY WHAT ACTUALLY HAPPENED.
   if (!mqtt.connected()) {
     laundry::dlogln("[mqtt] discovery skipped -- broker not connected");
@@ -456,16 +457,19 @@ static void onMqttMessage(char* topic, byte* payload, unsigned int len) {
 
 static void ensureMqtt() {
 #if MQTT_ENABLED
+  if (!laundry::settings.mqttEnabled || !laundry::settings.mqttHost[0]) {
+    if (mqtt.connected()) {
+      mqtt.publish(T_AVAILABILITY, "offline", true);
+      mqtt.disconnect();
+      laundry::dlogln("[mqtt] disabled; disconnected");
+    }
+    return;
+  }
   if (mqtt.connected()) return;
   if (WiFi.status() != WL_CONNECTED) return;
 
-  // NO BROKER CONFIGURED IS NOT THE SAME AS BROKER UNREACHABLE.
-  //
-  // MQTT_ENABLED is a COMPILE-time flag: it says this firmware can speak MQTT,
-  // not that this unit has been given somewhere to speak to. Nothing here ever
-  // consulted settings.mqttEnabled or settings.mqttHost, so a unit with an empty
-  // host called mqtt.connect("") anyway, which resolves an empty hostname, which
-  // is a DNS lookup that has to time out before it can fail.
+  // MQTT_ENABLED compiles in support; the saved per-device setting and broker
+  // address above decide whether this unit connects.
   //
   // Measured on DW-01's first battery boot, 27 Sep 2026:
   //
@@ -497,14 +501,11 @@ static void ensureMqtt() {
   //
   // Association is now the entire cost of a wake (3.3 s of a 4.6 s boot), which
   // is the right place for it to be.
-  if (!laundry::settings.mqttEnabled || laundry::settings.mqttHost[0] == 0) {
-    return;
-  }
-
   const uint32_t now = millis();
   if (now - lastMqttAttemptMs < mqttBackoffMs) return;
   lastMqttAttemptMs = now;
 
+  mqtt.setServer(laundry::settings.mqttHost, laundry::settings.mqttPort);
   Serial.print("[mqtt] connecting... ");
   const bool ok = mqtt.connect(
       uniqPrefix,
@@ -539,7 +540,10 @@ static void ensureMqtt() {
 
 static void mqttPublish(const char* topic, const char* value, bool retain) {
 #if MQTT_ENABLED
-  if (mqtt.connected()) mqtt.publish(topic, value, retain);
+  if (laundry::settings.mqttEnabled && laundry::settings.mqttHost[0] &&
+      mqtt.connected()) {
+    mqtt.publish(topic, value, retain);
+  }
 #else
   (void)topic; (void)value; (void)retain;
 #endif
@@ -2263,14 +2267,26 @@ void setup() {
   // Prove it is actually answering rather than merely having returned true.
   // A voltage outside 2.5-4.5 V is not a cell this board can be connected to.
   if (fuelGaugeOk) {
-    const float v = fuelGauge.cellVoltage();
+    float v = fuelGauge.cellVoltage();
     if (!(v > 2.5f && v < 4.5f)) {
-      laundry::dlogf("[power] fuel gauge implausible: %.2fV -- ignoring it\n", v);
-      fuelGaugeOk = false;
+      laundry::dlogf(
+          "[power] fuel gauge VCELL read %.2fV; retrying after 250ms\n", v);
+      delay(250);
+      v = fuelGauge.cellVoltage();
+      if (!(v > 2.5f && v < 4.5f)) {
+        laundry::dlogf(
+            "[power] fuel gauge VCELL still invalid: %.2fV "
+            "(IC version 0x%04X)\n",
+            v, (unsigned)fuelGauge.getICversion());
+        fuelGaugeOk = false;
+      } else {
+        laundry::dlogf("[power] fuel gauge voltage recovered: %.2fV\n", v);
+      }
     }
   }
   laundry::dlogf("[power] fuel gauge %s\n",
-                fuelGaugeOk ? "ready" : "not found (check I2C 0x36)");
+                fuelGaugeOk ? "ready"
+                            : "not ready (check I2C 0x36 / battery connection)");
 #endif
 
   // Detection config: start from the machine preset, apply any overrides.
@@ -2895,7 +2911,10 @@ void loop() {
   }
 #endif
 #if MQTT_ENABLED
-  mqtt.loop();
+  if (laundry::settings.mqttEnabled && laundry::settings.mqttHost[0] &&
+      mqtt.connected()) {
+    mqtt.loop();
+  }
 #endif
 
   const uint32_t nowUs = micros();
