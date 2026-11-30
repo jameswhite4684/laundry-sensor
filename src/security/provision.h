@@ -102,9 +102,14 @@ inline bool versionFloorOk(Preferences& prefs, const char* runningVersion) {
     return false;
   }
   if (running > floorSeen) {
-    prefs.putBytes("vfloor", &running, sizeof(running));
-    Serial.printf("[prov] version floor raised to %lu\n",
-                  (unsigned long)running);
+    if (prefs.putBytes("vfloor", &running, sizeof(running)) !=
+        sizeof(running)) {
+      Serial.println(
+          "[prov] version floor NOT saved; NVS may be full");
+    } else {
+      Serial.printf("[prov] version floor raised to %lu\n",
+                    (unsigned long)running);
+    }
   }
   return true;
 }

@@ -1771,6 +1771,11 @@ static void runPortal() {
 void setup() {
   Serial.begin(115200);
 
+  // The application stores Wi-Fi credentials in its own settings blob. Keep
+  // Arduino Wi-Fi from persisting a second copy into the small, shared NVS
+  // partition, which can fill with retained history and certificates.
+  WiFi.persistent(false);
+
   // Silence the IDF's own I2C error spam. ESP_LOGE from the "i2c.master" tag
   // fires several times per failed transaction, and with a sensor absent the
   // presence probe produces a continuous stream of it -- which is how the
