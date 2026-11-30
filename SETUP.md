@@ -9,8 +9,11 @@ What a customer does with a unit you shipped them, and how it works underneath.
 1. Peel the tab, or press reset. A slow-blinking LED means "not set up yet".
 2. On any phone, open Wi-Fi settings and join **`drumwise-setup-a4b3c2`**.
 3. The setup page opens by itself. No app, no cable, no typing an IP address.
-4. Pick their Wi-Fi, type the password, name the machine, tap **Save**.
-5. The hotspot vanishes — which is the confirmation that it worked.
+4. Pick their Wi-Fi, type the password, name the machine, tap **Save**. The
+   sensor tests the Wi-Fi connection before saving; if it cannot connect, the
+   portal stays open and the existing settings are left unchanged.
+5. After a successful test, the hotspot vanishes — which confirms the settings
+   were saved and the sensor is restarting.
 
 Two minutes, no instructions needed beyond a card in the box.
 

@@ -496,6 +496,49 @@ class Portal {
 #endif
 
   void apiSave() {
+    String ssid = server_.arg("ssid");
+    if (ssid.length() == 0) ssid = settings.wifiSsid;
+    String pass = server_.arg("pass");
+    if (pass.length() == 0 && ssid == settings.wifiSsid) {
+      pass = settings.wifiPass;
+    }
+
+    if (ssid.length() == 0) {
+      server_.send(200, "application/json",
+                   "{\"ok\":false,\"err\":\"choose a Wi-Fi network\"}");
+      return;
+    }
+    if (ssid.length() >= sizeof(settings.wifiSsid) ||
+        pass.length() >= sizeof(settings.wifiPass)) {
+      server_.send(200, "application/json",
+                   "{\"ok\":false,\"err\":\"network name or password is too long\"}");
+      return;
+    }
+
+    // Keep the setup AP available while testing the proposed station
+    // credentials. Do not commit any settings until the network accepts them.
+    WiFi.persistent(false);
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.disconnect(false, false);
+    delay(100);
+    WiFi.begin(ssid.c_str(), pass.c_str());
+
+    const uint32_t start = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - start < 15000) {
+      delay(100);
+    }
+    if (WiFi.status() != WL_CONNECTED) {
+      const int status = (int)WiFi.status();
+      WiFi.disconnect(false, false);
+      Serial.printf("[portal] Wi-Fi validation failed (status %d); settings unchanged\n",
+                    status);
+      server_.send(
+          200, "application/json",
+          "{\"ok\":false,\"err\":\"Could not connect. Check the password, "
+          "2.4 GHz network, and signal; settings were not saved.\"}");
+      return;
+    }
+
     // Body lives in settings_api.h so the LAN server writes settings the same
     // way this does. Only the argument lookup and the HTTP reply differ.
     const auto r = laundry::applySettings(
@@ -506,6 +549,7 @@ class Portal {
                    "{\"ok\":false,\"err\":\"no network chosen\"}");
       return;
     }
+    Serial.println("[portal] Wi-Fi validated; settings saved");
     server_.send(200, "application/json", "{\"ok\":true}");
     saved_ = true;
   }

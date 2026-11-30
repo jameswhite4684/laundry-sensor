@@ -52,8 +52,18 @@ inline SaveResult applySettings(ArgFn arg, Preferences& prefs) {
   // is what made a one-field tweak carry a password it did not need.
   if (!settings.configured && !has("ssid")) return SaveResult::NoSsid;
 
-  if (has("ssid")) strlcpy(settings.wifiSsid, arg("ssid").c_str(), sizeof(settings.wifiSsid));
-  if (has("pass")) strlcpy(settings.wifiPass, arg("pass").c_str(), sizeof(settings.wifiPass));
+  const bool ssidProvided = has("ssid");
+  const String incomingSsid = arg("ssid");
+  const bool networkChanged =
+      ssidProvided && incomingSsid != settings.wifiSsid;
+  if (ssidProvided) {
+    strlcpy(settings.wifiSsid, incomingSsid.c_str(), sizeof(settings.wifiSsid));
+  }
+  // A blank password means "keep the current one" when editing other fields,
+  // but selecting a different network with a blank password means open Wi-Fi.
+  if (has("pass") || !settings.configured || networkChanged) {
+    strlcpy(settings.wifiPass, arg("pass").c_str(), sizeof(settings.wifiPass));
+  }
 
   if (has("name")) {
     strlcpy(settings.nodeName, arg("name").c_str(), sizeof(settings.nodeName));
