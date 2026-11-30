@@ -88,12 +88,6 @@ extern Settings settings;
 //
 // READ THE MAC FROM EFUSE, NOT THROUGH THE WIFI DRIVER
 // ----------------------------------------------------
-// This used to call WiFi.macAddress(), which goes through the WiFi driver and
-// returns all zeros if the driver has not started yet. deviceId() is called
-// during config load, long before WiFi comes up, so every unit reported
-// "000000" -- and then latched it, because the cache guard tested id[0] == 0
-// and '0' is 0x30, not a null. One wrong read poisoned the whole boot.
-//
 // That is not cosmetic. This id is the setup SSID, the digest auth realm, the
 // status JSON and the key provision.h checks against the revocation list. Every
 // unit advertising drumwise-setup-000000 means two units in one house cannot be

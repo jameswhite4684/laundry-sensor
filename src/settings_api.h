@@ -1,15 +1,5 @@
 // Settings writes, shared by the AP portal and the LAN server.
 //
-// WHY THIS EXISTS
-// ---------------
-// Settings editing used to live only in portal.h, which only runs in
-// access-point mode, which only happens when someone is holding the BOOT
-// button. That is fine for a unit on a bench and wrong for the two cases this
-// project is heading into:
-//
-//   - a BONDED case, where the button is sealed inside it
-//   - a MAINS unit on a LAN, permanently reachable and permanently
-//     unconfigurable
 //
 // netserver.h could already read status, download the log and take a firmware
 // image. It could not change a machine type or a quiet window. So a unit could
@@ -44,15 +34,7 @@ inline uint16_t defaultQuietSeconds(uint8_t machineType) {
 
 // arg(key) must return something String-like: .length(), .c_str(), .toInt(),
 // .toFloat(), .indexOf().
-// ABSENT MEANS "LEAVE ALONE". IT USED TO MEAN "RESET TO DEFAULT".
-//
-// The portal's page always submits every field, so a full-replace was correct
-// there and invisible. Over the LAN you type a URL by hand, and on 26 Sep 2026
-// a save of just name/mtype/quiet also cleared mqttHost, mqttUser, mqttPass and
-// reset dutyProfile -- none of which the command mentioned.
-//
-// The same save wrote a placeholder WiFi password, because pass= was required
-// and got filled in with the literal text from an example. The device stayed up
+// ABSENT MEANS "LEAVE ALONE".
 // on its existing association and would have failed to rejoin on next boot.
 //
 // So: a key that is not present is not changed. The ntfy topic already worked
@@ -138,14 +120,7 @@ inline SaveResult applySettings(ArgFn arg, Preferences& prefs) {
     settings.runThreshold = (thr > 0.0f && thr < 5.0f) ? thr : 0.0f;
   }
 
-  // THE FALLBACK FOLLOWS MACHINE TYPE. IT USED TO BE A HARD 360.
-  //
-  // An out-of-range quiet value wrote 360 onto every unit regardless of what it
-  // was watching -- and 360 is the WASHER number; a dryer wants 180.
-  //
-  // DW-01 was found reporting "dryer preset" with "quiet 360" and it was
-  // assumed to be a leftover from an earlier washer configuration. It was not:
-  // the portal wrote 360 to anything whenever the field was out of range, so
+  // THE FALLBACK FOLLOWS MACHINE TYPE.
   // every dryer set up through that page had it. The effect was a "laundry's
   // done" alert three minutes late on a device whose entire job is that alert,
   // and nothing reported it because both numbers looked plausible alone.

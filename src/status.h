@@ -51,25 +51,6 @@
 //                           visit after visit is a leak, heapmin holding while
 //                           heap moves is traffic. It is also the number that
 //                           decides whether the next TLS handshake gets its
-//                           10 KB -- which matters on a mains unit expected to
-//                           stay up for months, not on battery, where every
-//                           wake starts from a reboot.
-//   name                    Six units. "Which one is this?" should not need a
-//                           lookup table.
-//   ntfy/mqtt/alerts        DW-01 ran two full dryer cycles on 27 Sep 2026 and
-//                           notified nobody. Every precondition for that was
-//                           already reported here -- preset, threshold, quiet
-//                           window, wire, battery -- except the one that decides
-//                           whether the device can do its job at all: whether it
-//                           has a delivery channel, and whether the alert types
-//                           are switched on. A unit with neither is silent by
-//                           configuration and looks identical to a healthy one.
-//                           Booleans only: the ntfy topic is a bearer token and
-//                           this payload gets pasted into chats.
-//   slot/image              Added 26 Sep 2026, after an OTA whose whole purpose
-//                           was to fix rollback confirmation -- and nothing in
-//                           the reply or this JSON could say whether the new
-//                           image had confirmed itself. "ok, rebooting" and a
 //                           status page that answers are not proof: a
 //                           PENDING_VERIFY image serves requests perfectly well
 //                           right up until it reverts on the next boot.
@@ -120,9 +101,7 @@ inline const char* resetReasonName() {
 //
 // The one that matters is "pending": the image is on probation and WILL be
 // reverted on the next boot unless something calls
-// esp_ota_mark_app_valid_cancel_rollback(). On a battery unit that check used to
-// be unreachable, so every OTA'd image silently reverted. This field is how you
-// see the difference from outside the case.
+// esp_ota_mark_app_valid_cancel_rollback().
 inline const char* otaImageStateName() {
   const esp_partition_t* running = esp_ota_get_running_partition();
   if (!running) return "unknown";
@@ -140,9 +119,7 @@ inline const char* otaImageStateName() {
 }
 
 // Which partition is running. On the Arduino-ESP32 default partition table this
-// is "app0" or "app1" -- NOT "ota_0"/"ota_1", which is what the ESP-IDF
-// documentation shows and what was wrongly written here first. Confirmed against
-// DW-01 on 26 Sep 2026.
+// is "app0" or "app1" -- NOT "ota_0"/"ota_1".
 //
 // It alternates on every successful OTA, which is the value of reporting it: if
 // the slot does not change after an update the image did not take, and if it

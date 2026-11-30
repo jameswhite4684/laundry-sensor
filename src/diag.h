@@ -1,22 +1,5 @@
 // diag.h - the boot banner, kept in memory and served over HTTP.
 //
-// WHY
-// ---
-// On 27 Sep 2026 DW-01 ran two complete dryer cycles and logged nothing, and
-// there was no way to find out why. A bonded unit in POWER_MODE 1 has:
-//
-//   - no serial   the C6's USB-Serial/JTAG is on-die, so deep sleep takes the
-//                 port with it, and the banner is gone before you can attach
-//   - no LAN      netServer.tick() lives in loop(), which never runs
-//   - no button   the BOOT button is inside the sealed case
-//
-// Every diagnosis this project has made today came from the boot banner: the
-// wire=1 line, the quiet-window override, the MQTT timeout, the thermal
-// registers, the delivery channel. All of it written to a port that does not
-// exist on the hardware the fleet is built from.
-//
-// So the banner now also goes into a ring buffer, and the buffer is served at
-// /api/diag.txt from both the AP portal and the LAN server.
 //
 // RTC MEMORY, SPECIFICALLY
 // ------------------------

@@ -75,12 +75,6 @@
 // 1.70:1, so the tile goes cyan and "drum" goes navy while "wise" follows --fg.
 // Inverting only the text leaves a navy tile at 1.51:1 on the dark page.
 //
-// THE FONT IS REAL NOW
-// --------------------
-// The "d" used to be HTML text in a CSS square, on the reasoning that a webfont
-// could never load on an access point with no internet. True, but the conclusion
-// was wrong: the device can CARRY the font. Archivo subset to the eight letters of
-// "drumwise" is 1,588 bytes in flash, served from /f.woff -- see font_subset.h.
 // The fallback chain still ends at system-ui, so a failed fetch degrades rather
 // than breaks.
 // ---------------------------------------------------------------------------

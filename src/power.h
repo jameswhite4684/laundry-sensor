@@ -49,8 +49,6 @@
 #include <sys/time.h>
 #include <string.h>
 
-// readReg() and configureForSampling() moved here 1 Nov 2026 so the
-// POWER_MODE 0 build can reach them -- power.h is mode-1 only.
 #include "i2cbus.h"
 #include "battery.h"
 #include "config.h"
@@ -68,32 +66,7 @@ namespace laundry {
 // number detects both, so a fresh battery gives a clean start rather than
 // resuming from whatever bit pattern happened to be in RAM.
 // ---------------------------------------------------------------------------
-// BUMPED 27 Sep 2026 (was ...52) when RtcState gained the RF and temperature
-// fields. RTC memory survives esp_restart(), so an OTA into a build with a
-// different layout would otherwise reinterpret the old blob as the new struct
-// -- reading a virtual clock or a wake count out of whatever now sits at that
-// offset. Changing the magic forces one clean cold-start instead, which costs a
-// single wake and is the whole reason this word exists.
-//
 // ANY future change to RtcState's layout must bump this too.
-// BUMPED AGAIN 27 Sep 2026 (was ...53), and this time not for a layout change.
-//
-// The persisted detector state is DATA that the old sampling behaviour
-// corrupted: every wake fed dead pre-conversion samples into the high-pass
-// filter, so noiseFloor settled at about 8 m/s^2 and the adaptive threshold at
-// four times that. Those numbers are in rtc.detector, they survive a software
-// reset, and a unit flashed with the fix would carry on unable to clear its own
-// threshold -- the fix would look like it had failed.
-//
-// Changing the magic discards them and forces one clean re-learn. Worth
-// remembering as a category: a version bump invalidates code, and sometimes the
-// data the old code wrote has to go with it.
-// ...54 -> ...55 on 27 Sep 2026, same reason as the bump before it: the
-// persisted noiseFloor was learned from bad samples (2.42 that time, 8.02 the
-// time before) and would otherwise outlive the fix for them.
-// ...57 -> ...58 on 3 Oct 2026: RtcState gained the wake counters, so the layout
-// changed and a stale blob would be misread.
-// ...58 -> ...59 on 12 Oct 2026: RtcState gained the hourly summary fields.
 static const uint32_t RTC_MAGIC = 0x4C4E4459;  // "LNDY"
 
 struct RtcState {
@@ -388,13 +361,8 @@ inline bool detectMotionWire(uint8_t addr, int pin) {
   // output data rate sets how long this test must wait. At 10 Hz that is one
   // sample every 100 ms, and this routine used to configure 10 Hz and then look
   // for only 60 ms -- it could return "no wire" before the sensor had produced a
-  // single sample to judge. A correctly soldered unit failed detection, fell
-  // back to timer polling, and lost 6.7x its battery life with no symptom
-  // beyond one line of boot text.
+  // single sample to judge.
   //
-  // Nobody caught it because MOTION_WAKE_PIN pointed at the wrong GPIO, so this
-  // path had never once succeeded on this board. Two bugs in series look like
-  // one stubborn hardware fault.
   //
   // 100 Hz gives a sample every 10 ms, and the window below is 250 ms. That is
   // 25 samples of margin rather than a fraction of one.

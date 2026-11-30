@@ -53,25 +53,8 @@ enum : uint8_t {
   DL_FLAG_MISSED         = 1 << 2,  // customer said a load was never reported
   DL_FLAG_CONFIRMED      = 1 << 3,  // customer said the alert was right
   DL_FLAG_FAULT_FOUND    = 1 << 4,  // a real fault was later confirmed
-  // The two fields below were carved out of reserved[] on 27 Sep 2026. Records
-  // written before that have zeros there, and zero is a LEGAL value for both --
-  // rssi 0 dBm and a 0-count temperature delta. Without a validity bit, old
-  // records would read as "excellent signal, dead-on baseline" rather than as
-  // "not recorded", which is the more dangerous of the two mistakes.
   DL_FLAG_RF_VALID       = 1 << 5,  // rssi/chan/bssid were captured
   DL_FLAG_TEMP_VALID     = 1 << 6,  // tempDelta is against a real reference
-  // THE LAST BIT IN THE BYTE, spent 28 Sep 2026.
-  //
-  // Set when the charge-temperature warning was latched as this cycle finished.
-  // Without it the alarm exists only as a push notification and a line in a
-  // 3 KB boot ring that wraps every dozen wakes -- so a week later there is no
-  // way to tell whether a warning was a real hot excursion or a false positive
-  // from the 4.15 V "probably charging" heuristic. The cycle log is the only
-  // record that survives long enough to answer that.
-  //
-  // Reclaimable. If something more important needs a flag later, this is the
-  // one to take back: the information is a nice-to-have for tuning a threshold,
-  // not something any behaviour depends on.
   DL_FLAG_THERMAL_ALARM  = 1 << 7,
 };
 
@@ -96,11 +79,6 @@ struct __attribute__((packed)) CycleRecord {
   uint8_t battPct;       // 255 = unknown
   uint8_t flags;
   uint8_t healthSeverity;  // 0 none, 1 advisory, 2 warning
-  // THE LAST 9 BYTES. Spent 27 Sep 2026; reserved[] is now empty.
-  //
-  // Anything added after this changes the record size, which shears the ring
-  // buffer against every record already written. At that point it needs a new
-  // DATALOG_MAGIC and a reader that handles both -- not a quiet edit here.
 
   // Signal AT THE LAST ASSOCIATION, not during this cycle.
   //
