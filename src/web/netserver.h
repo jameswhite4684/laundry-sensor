@@ -899,6 +899,11 @@ class NetServer {
       return httpd_resp_sendstr(req,
           "{\"ok\":false,\"err\":\"no network chosen\"}");
     }
+    if (r == laundry::SaveResult::StorageError) {
+      httpd_resp_set_status(req, "500 Internal Server Error");
+      return httpd_resp_sendstr(
+          req, "{\"ok\":false,\"err\":\"could not save settings\"}");
+    }
     return httpd_resp_sendstr(req, "{\"ok\":true}");
   }
 
