@@ -255,7 +255,7 @@ as your product, you inherit the support burden and the reputation.
 
 ### What is implemented
 
-`src/provision.h` — a per-device token, `HMAC-SHA256(FACTORY_SECRET, MAC)`
+`src/security/provision.h` — a per-device token, `HMAC-SHA256(FACTORY_SECRET, MAC)`
 truncated to 16 hex characters, written to NVS at production time by
 `tools/provision.py`. Checked on every boot with a constant-time compare, so the
 token cannot be probed a character at a time across repeated boots.

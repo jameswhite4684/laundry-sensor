@@ -60,7 +60,7 @@ fi
 check_placeholder() {
   local macro="$1" placeholder="$2"
   local line
-  line=$(grep -E "^#define $macro " src/config.h 2>/dev/null || true)
+  line=$(grep -E "^#define $macro " src/core/config.h 2>/dev/null || true)
   if [ -z "$line" ]; then
     say_warn "$macro not found in config.h"
     return
@@ -79,15 +79,15 @@ check_placeholder NTFY_TOPIC    "change-me"
 # FACTORY_SECRET is the inverse of the others: the placeholder is the UNSAFE
 # state for a shipping build, but a real value must never be committed. Both
 # directions are a problem, so report each accordingly.
-fs=$(grep -E '^#define FACTORY_SECRET ' src/config.h 2>/dev/null || true)
+fs=$(grep -E '^#define FACTORY_SECRET ' src/core/config.h 2>/dev/null || true)
 if echo "$fs" | grep -q "CHANGE-ME"; then
-  if grep -qE '^#define ATTESTATION_ENABLED 1' src/config.h 2>/dev/null; then
+  if grep -qE '^#define ATTESTATION_ENABLED 1' src/core/config.h 2>/dev/null; then
     say_fail "attestation is ON but FACTORY_SECRET is still the placeholder"
   else
     say_ok "FACTORY_SECRET placeholder (attestation off, fine)"
   fi
 else
-  if [ -d .git ] && git ls-files --error-unmatch src/config.h >/dev/null 2>&1; then
+  if [ -d .git ] && git ls-files --error-unmatch src/core/config.h >/dev/null 2>&1; then
     say_fail "FACTORY_SECRET looks REAL and config.h is tracked by git"
   else
     say_warn "FACTORY_SECRET is set; never commit or publish this file"

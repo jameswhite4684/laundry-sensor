@@ -29,8 +29,8 @@
 #include <cstring>
 
 #define PROGMEM
-#include "logo.h"
-#include "portal_page.h"
+#include "web/logo.h"
+#include "web/portal_page.h"
 
 // Marker lines let the shell script split one stream into several files without
 // needing temp files per page or a second pass over the source.

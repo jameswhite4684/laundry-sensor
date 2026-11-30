@@ -5,7 +5,7 @@
 //
 //   g++ -std=c++17 -O2 -I../src test_spectrum.cpp -o test_spectrum && ./test_spectrum
 
-#include "spectrum.h"
+#include "sensing/spectrum.h"
 
 #include <cmath>
 #include <cstdio>

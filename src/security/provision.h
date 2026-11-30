@@ -56,8 +56,8 @@
 #include <Preferences.h>
 #include <mbedtls/md.h>
 
-#include "config.h"
-#include "settings.h"
+#include "core/config.h"
+#include "core/settings.h"
 
 namespace laundry {
 

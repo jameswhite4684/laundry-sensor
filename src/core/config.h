@@ -352,7 +352,7 @@
 
 // Refuse firmware UPDATES on hardware that was not provisioned by you.
 //
-// Read src/provision.h before relying on this. Summary: the check is
+// Read src/security/provision.h before relying on this. Summary: the check is
 // HMAC(FACTORY_SECRET, MAC), and FACTORY_SECRET has to be inside the firmware to
 // be checked -- so one flash dump from one genuine unit defeats it. It is a
 // speed bump that makes casual cloning unrewarding, not a wall.

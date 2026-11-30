@@ -11,7 +11,7 @@
 
 #include <cstdio>
 
-#include "../src/netserver.h"
+#include "web/netserver.h"
 
 using namespace laundry;
 

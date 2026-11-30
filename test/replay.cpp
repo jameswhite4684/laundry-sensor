@@ -17,7 +17,7 @@
 // or on Windows PowerShell:
 //   pio device monitor --quiet | Tee-Object dryer-load-1.csv
 
-#include "detector.h"
+#include "sensing/detector.h"
 
 #include <algorithm>
 #include <cstdio>

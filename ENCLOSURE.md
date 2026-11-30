@@ -1062,7 +1062,7 @@ negative is silence about a cell charging while hot.
 appliance, and put a thermometer on the mounting spot. The alarm is relative, has
 no factory trim, and reports no temperature — because it does not know one.
 
-### Build detail — `src/thermal.h`
+### Build detail — `src/sensing/thermal.h`
 
 Implemented as specified, with one correction that changes what it may claim.
 

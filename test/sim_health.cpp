@@ -21,8 +21,8 @@
 //
 // The question being answered: how many loads of warning do you get?
 
-#include "health.h"
-#include "spectrum.h"
+#include "health/health.h"
+#include "sensing/spectrum.h"
 
 #include <cmath>
 #include <cstdio>

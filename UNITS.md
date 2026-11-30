@@ -68,7 +68,7 @@ for this unit until someone looks at the board.
 > assumption was stale settings from an earlier washer configuration on that
 > board. It was not: the portal wrote a hard 360 onto **any** unit whenever the
 > quiet field came in out of range, so every dryer ever set up through that page
-> had it. See the fallback note in `src/settings_api.h`.
+> had it. See the fallback note in `src/web/settings_api.h`.
 >
 > Effect while it lasted: six minutes of stillness before calling a cycle
 > finished instead of three, so the one alert the device exists to send landed

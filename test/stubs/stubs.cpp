@@ -5,7 +5,7 @@
 // The headers here only DECLARE things. Compiling with -fsyntax-only was enough
 // to catch typos and wrong signatures, and it missed an entire class of bug:
 //
-//     src/settings.h  declared  extern Settings settings;
+//     src/core/settings.h  declared  extern Settings settings;
 //     nothing anywhere  defined  it
 //
 // Every translation unit saw the declaration and compiled cleanly. The 327-

@@ -226,7 +226,7 @@ on a unit that worked minutes earlier, after a flash that changed nothing near
 I²C, clearing only when the battery is physically disconnected.
 
 **The firmware now clocks the bus free at boot** — nine pulses on SCL with SDA
-released, then a manual STOP, before `Wire.begin()`. See `src/i2cbus.h`. You will
+released, then a manual STOP, before `Wire.begin()`. See `src/sensing/i2cbus.h`. You will
 occasionally see it work:
 
 ```

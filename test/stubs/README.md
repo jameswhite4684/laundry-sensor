@@ -68,7 +68,7 @@ widths, ABI and linking all differ. Treat it as a fast pre-filter, not a substit
 
 `-fsyntax-only` missed a real bug that `pio run` caught:
 
-    src/settings.h  declared  extern Settings settings;
+    src/core/settings.h  declared  extern Settings settings;
     nothing anywhere  defined  it
 
 Every translation unit saw the declaration and compiled. 327 assertions passed.

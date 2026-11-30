@@ -125,7 +125,7 @@ inline bool fingerprintsEqual(const char* a, const char* b) {
 #include <mbedtls/sha256.h>
 #include <mbedtls/x509_crt.h>
 
-#include "settings.h"
+#include "core/settings.h"
 
 namespace laundry {
 

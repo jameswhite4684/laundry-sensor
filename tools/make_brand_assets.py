@@ -73,7 +73,7 @@ GLYPH_CX = 30         # the advance width is centred on this x
 DOT_X, DOT_Y = 52, 28  # was 62, 26
 
 # The 'd', outlined. No font dependency: this is pure geometry, which is what
-# makes the mark safe for src/logo.h -- the device serves its setup pages from
+# makes the mark safe for src/web/logo.h -- the device serves its setup pages from
 # its own access point with no internet, so a webfont can never load and a live
 # <text> element would render a fallback glyph forever.
 #
@@ -257,5 +257,5 @@ if __name__ == "__main__":
         print(f"  wrote {name:<30} {len(s):>4} bytes")
 
     print("\n  the 'd' is OUTLINED -- no font dependency.")
-    print("  Safe for src/logo.h: the device has no webfont to fetch, and this")
+    print("  Safe for src/web/logo.h: the device has no webfont to fetch, and this")
     print("  mark no longer needs one. Regenerate with tools/outline_glyph.py.")

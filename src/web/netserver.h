@@ -112,22 +112,22 @@ inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
 #include <esp_https_server.h>
 #include <esp_random.h>
 
-#include "config.h"
+#include "core/config.h"
 // detector.h for State and stateName(): the live vibration readout in
 // /api/status reports both. netserver.h did not include it before, because
 // nothing here had ever needed to know what the machine was doing.
-#include "detector.h"
-#include "diag.h"
-#include "digest.h"
-#include "font_subset.h"
-#include "logo.h"
-#include "ota.h"
-#include "settings_api.h"
-#include "status.h"
-#include "settings.h"
-#include "webcert.h"
+#include "sensing/detector.h"
+#include "core/diag.h"
+#include "security/digest.h"
+#include "web/font_subset.h"
+#include "web/logo.h"
+#include "update/ota.h"
+#include "web/settings_api.h"
+#include "web/status.h"
+#include "core/settings.h"
+#include "security/webcert.h"
 #if DATALOG_ENABLED
-#include "datalog.h"
+#include "health/datalog.h"
 #endif
 #if OTA_ENABLED
 #include <Update.h>

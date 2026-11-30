@@ -121,7 +121,7 @@ Change a hex there and re-run; nothing is hand-edited or sampled from a PNG.
 
 Both the icon's "d" and the lockup's wordmark are paths. Neither is `<text>`.
 
-The "d" was outlined first, for `src/logo.h`: the setup access point has no
+The "d" was outlined first, for `src/web/logo.h`: the setup access point has no
 internet, so there is no webfont to fetch, and the device would otherwise render
 the brand mark in a fallback face — subtly wrong, on every unit, permanently.
 
@@ -213,14 +213,14 @@ states treat it as a specific violation rather than a technicality. On a bench u
 it is harmless. **It must not reach a stranger before the filing does.**
 
 That is already the trigger for the entity and the trademark — before a unit goes on
-someone else's machine — so all three move together. `BRAND_ENTITY` in `src/logo.h`
+someone else's machine — so all three move together. `BRAND_ENTITY` in `src/web/logo.h`
 is a single define, so reverting to a bare trade name is one line if the plan
 changes.
 
 The year is the **firmware release year**, not the current year: correct practice
 for a copyright notice, and the only workable option since the device has no
 real-time clock and would otherwise print `© 1970` before its first SNTP sync.
-| Design mark | Two marks — blue droplet (washer), terracotta drum ring (dryer). SVG source in `src/logo.h`. **Ask whether these are worth protecting separately**; a design mark is a second application and a second fee |
+| Design mark | Two marks — blue droplet (washer), terracotta drum ring (dryer). SVG source in `src/web/logo.h`. **Ask whether these are worth protecting separately**; a design mark is a second application and a second fee |
 
 Say explicitly that "Laundry Sensor" is intended as a generic descriptor and is not
 being claimed.
@@ -386,9 +386,9 @@ Two source strings and the SSID. Changing it is a three-line edit, not a refacto
 
 | Location | String |
 |---|---|
-| `src/portal_page.h` | `<title>drumwise Laundry Sensor setup</title>` |
-| `src/portal_page.h` | `<h1>drumwise</h1>` |
-| `src/netserver.h` | `<title>%s &middot; drumwise</title>` and the sub-line |
-| `src/portal.h` | `snprintf(ap, ..., "drumwise-setup-%s", deviceId())` |
+| `src/web/portal_page.h` | `<title>drumwise Laundry Sensor setup</title>` |
+| `src/web/portal_page.h` | `<h1>drumwise</h1>` |
+| `src/web/netserver.h` | `<title>%s &middot; drumwise</title>` and the sub-line |
+| `src/web/portal.h` | `snprintf(ap, ..., "drumwise-setup-%s", deviceId())` |
 
 Documentation headings in `README.md`, `SETUP.md`, `TLS.md`.

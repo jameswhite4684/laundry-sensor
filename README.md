@@ -21,7 +21,7 @@ Two marks, not one logo: a blue droplet for a washer, a terracotta drum ring for
 dryer, chosen by machine type. Two sensors in one house are then distinguishable at
 a glance, including in the browser tab strip, because `/favicon.ico` differs too.
 Shape carries the meaning as well as colour, so it still reads without colour
-vision. See `src/logo.h`.
+vision. See `src/web/logo.h`.
 
 ### Name clearance, as far as it has been taken
 
@@ -392,23 +392,18 @@ Home Assistant automation. That is a good outcome — see `BUSINESS.md`.
 ## Files
 
 ```
-platformio.ini          Build config for C3 / C6 / classic ESP32
-src/config.h            Everything you edit
-src/detector.h          Cycle detection state machine (no Arduino deps)
-src/health.h            Condition monitoring / fault trending (no Arduino deps)
-src/spectrum.h          FFT, vibration features, envelope analysis
-src/burst.h             High-rate capture via the LIS3DH hardware FIFO
-src/sleepclock.h        Virtual-clock arithmetic across deep sleep (no Arduino deps)
-src/wakearm.h           Whether GPIO wake is safe to arm this sleep (no Arduino deps)
-src/i2cbus.h            Frees a bus a slave is holding low after a reset
-src/main.cpp            Sensor, WiFi, MQTT, notifications, glue
-test/sim_detector.cpp   Cycle-detection validation on synthetic traces
-test/sim_health.cpp     200-cycle machine-degradation simulation
-test/test_spectrum.cpp  FFT and feature correctness tests
-test/replay.cpp         Tune thresholds from a real recorded load
-test/sample-washer-load.csv   Example recording, for trying replay
-HEALTH.md               How failure detection works, and its limits
-BUSINESS.md             Notes on turning this into a product
+platformio.ini       Build config for C3 / C6 / classic ESP32
+src/main.cpp         Sensor, WiFi, MQTT, notifications, glue
+src/core/            Editable defaults and runtime settings
+src/power/           Battery operation, sleep, and wake logic
+src/sensing/         Cycle detection, accelerometer, and I2C
+src/health/          Per-cycle logging and condition monitoring
+src/web/             Setup portal, LAN server, APIs, and page assets
+src/security/        Authentication, certificates, and attestation
+src/update/          OTA firmware updates
+test/                Host-side tests and firmware stubs
+HEALTH.md            How failure detection works, and its limits
+BUSINESS.md          Notes on turning this into a product
 ```
 
 Run every test:
