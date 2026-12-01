@@ -1414,39 +1414,19 @@ static void batteryWake() {
     thermalDelta = delta;
     thermalDeltaValid = laundry::rtc.haveTempRef;
 #if THERMAL_ALARM_ENABLED
-    // "ON A CHARGER" IS INFERRED, AND THE INFERENCE FAILS IN THE CASE THAT
-    // MATTERS MOST.
-    //
-    // rtc.onExternalPower comes from the fuel gauge's charge RATE, and the
-    // comment where it is set says the quiet part out loud: a full battery on
-    // USB charges at about 0 %/hr, which is ambiguous, so the previous verdict
-    // stands. A unit left plugged in on a warm appliance with a full pack --
-    // precisely the scenario this alarm exists for -- therefore reads as "on
-    // battery" and the check returns early.
-    //
-    // Cell voltage corroborates it. A charger holds the pack at 4.15-4.2 V; a
-    // pack that has been off one for any length of time sits below that. It is
-    // not a perfect test -- at 17 uA a disconnected full cell stays high for a
-    // long time -- but the errors are not symmetric. A false positive tells
-    // someone to unplug a sensor that is not plugged in, which is a shrug. A
-    // false negative is silence about a cell being charged while hot.
-    //
-    // Same asymmetry argument as the pickup reminder, and the same conclusion:
-    // when in doubt, speak.
-    const bool likelyCharging =
-        laundry::rtc.onExternalPower ||
-        (fuelGaugeOk && fuelGauge.cellVoltage() >= 4.15f);
-
-    if (!likelyCharging) {
-      laundry::rtc.thermalAlarmed = false;
-    } else if (!laundry::rtc.thermalAlarmed &&
-               delta >= THERMAL_RISE_ALARM_COUNTS) {
-      laundry::rtc.thermalAlarmed = true;
-      thermalAlarm = true;   // report THIS wake, once
+    // Use observed charge-rate evidence, not cell voltage. A full unplugged
+    // battery can remain above 4.15 V while a washer warms normally. This board
+    // has no wired VBUS sense, so a full battery on USB at cold boot is
+    // ambiguous until the gauge reports positive charge current.
+    const laundry::ThermalAlarmTransition alarm =
+        laundry::thermalAlarmTransition(laundry::rtc.onExternalPower,
+                                        laundry::rtc.thermalAlarmed, delta);
+    laundry::rtc.thermalAlarmed = alarm.alarmed;
+    thermalAlarm = alarm.notify;
+    if (alarm.notify) {
       laundry::dlogf("[thermal] WARNING: +%d counts over reference while on USB\n",
                     delta);
-    } else if (laundry::rtc.thermalAlarmed && delta <= THERMAL_CLEAR_COUNTS) {
-      laundry::rtc.thermalAlarmed = false;
+    } else if (alarm.cleared) {
       laundry::dlogln("[thermal] back within range");
     }
 #else

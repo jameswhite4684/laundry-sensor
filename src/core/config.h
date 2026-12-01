@@ -10,7 +10,7 @@
 // Firmware version. Bumped on every release; the OTA layer records the last
 // applied version in NVS so a retained update command cannot reflash forever,
 // and the setup page shows it so a customer can tell you what they are running.
-#define FIRMWARE_VERSION "1.20.0"
+#define FIRMWARE_VERSION "1.20.1"
 
 // ---------------------------------------------------------------------------
 // 1. Identity
@@ -157,6 +157,11 @@ extern uint8_t lis3dhAddr;
 // cannot stop it. And the reading is RELATIVE: no factory trim, so it measures
 // change against the coldest ambient this unit has seen, not degrees. Nothing
 // here reports a temperature, because it does not know one.
+//
+// Charging is inferred from the fuel gauge's charge rate. This avoids treating
+// a full, unplugged battery's resting voltage as proof of USB power. The Feather
+// has no wired VBUS-sense input, so a full battery on USB at cold boot is
+// ambiguous until charge current is observed.
 //
 // Not a substitute for the operating rule -- do not charge a unit on a hot
 // appliance -- nor for the thermometer reading ENCLOSURE.md section 3 still
