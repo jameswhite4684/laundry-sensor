@@ -277,9 +277,9 @@ def netserver_index(macros):
     text = (SRC / "web" / "netserver.h").read_text()
     body = cpp_function_body(text, "static esp_err_t hIndex(httpd_req_t* req)")
     formats = cpp_call_first_args(body, "put")
-    if len(formats) != 5:
+    if len(formats) != 6:
         raise AssertionError(
-            f"hIndex streams {len(formats)} chunks, expected 5; update this guard")
+            f"hIndex streams {len(formats)} chunks, expected 6; update this guard")
 
     # Exercise bounded dynamic fields at their output-buffer limits. Numeric
     # values use their largest practical encodings; the page's actual total has
@@ -289,6 +289,7 @@ def netserver_index(macros):
     arguments = [
         [escaped_name],
         ["X" * 207, "Washer", "100%", -100, 5120],
+        ["Established", 65535, 65535, "X" * 39, "X" * 75],
         [escaped_name, escaped_name,
          " selected", " selected", " selected", " selected",
          " checked", " checked", " checked",

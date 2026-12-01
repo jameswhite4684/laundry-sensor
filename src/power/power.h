@@ -562,7 +562,7 @@ inline void sleepFor(uint32_t seconds) {
     uint8_t src = 0xFF;
     uint8_t tries = 0;
     for (; tries < 6; ++tries) {
-      src = readReg(LIS3DH_ADDR, 0x31);  // reading releases the latch
+      src = readReg(lis3dhAddr, 0x31);  // reading releases the latch
       delay(30);                         // > one sample at 10 Hz across 6 tries
       if (digitalRead(MOTION_WAKE_PIN) == LOW) break;
     }
@@ -571,10 +571,10 @@ inline void sleepFor(uint32_t seconds) {
     Serial.printf(
         "[wake] CTRL_REG1=0x%02X REG2=0x%02X REG3=0x%02X REG5=0x%02X "
         "INT1_CFG=0x%02X THS=0x%02X SRC=0x%02X pin=%s\n",
-        readReg(LIS3DH_ADDR, 0x20), readReg(LIS3DH_ADDR, 0x21),
-        readReg(LIS3DH_ADDR, 0x22), readReg(LIS3DH_ADDR, 0x24),
-        readReg(LIS3DH_ADDR, 0x30), readReg(LIS3DH_ADDR, 0x32),
-        readReg(LIS3DH_ADDR, 0x31),
+        readReg(lis3dhAddr, 0x20), readReg(lis3dhAddr, 0x21),
+        readReg(lis3dhAddr, 0x22), readReg(lis3dhAddr, 0x24),
+        readReg(lis3dhAddr, 0x30), readReg(lis3dhAddr, 0x32),
+        readReg(lis3dhAddr, 0x31),
         digitalRead(MOTION_WAKE_PIN) ? "HIGH" : "low");
 #endif
 
