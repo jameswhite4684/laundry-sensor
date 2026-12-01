@@ -47,6 +47,8 @@ class BurstCapture {
  public:
   explicit BurstCapture(uint8_t address) : addr_(address) {}
 
+  void setAddr(uint8_t address) { addr_ = address; }
+
   // Capture `n` samples of vibration magnitude (m/s^2) at 1344 Hz.
   //
   // Returns the number of samples actually written. Restores the previous data

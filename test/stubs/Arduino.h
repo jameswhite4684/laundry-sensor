@@ -6,7 +6,15 @@
 #include <string.h>
 #include <stdlib.h>
 #include <string>
+#include <time.h>
 #include <esp_random.h>
+
+#if defined(_WIN32)
+inline struct tm* gmtime_r(const time_t* value, struct tm* result) {
+  return gmtime_s(result, value) == 0 ? result : nullptr;
+}
+#endif
+
 #define PROGMEM
 #define PGM_P const char*
 #define F(x) x

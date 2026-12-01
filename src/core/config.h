@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 // Firmware version. Bumped on every release; the OTA layer records the last
 // applied version in NVS so a retained update command cannot reflash forever,
 // and the setup page shows it so a customer can tell you what they are running.
@@ -88,11 +90,10 @@
 #define PIN_SDA 19
 #define PIN_SCL 18
 
-// LIS3DH I2C address.
-// Adafruit's breakout (2809) leaves SDO open, giving 0x18. There is a solder
-// jumper on the underside to pull SDO high for 0x19. SparkFun and many generic
-// modules ship as 0x19. If you get "no LIS3DH found", try the other one.
+// LIS3DH I2C address default. Boot probes both 0x18 and 0x19 by WHO_AM_I and
+// uses the responding address, while warning if it differs from this default.
 #define LIS3DH_ADDR 0x18
+extern uint8_t lis3dhAddr;
 
 // Onboard LED. Set to -1 to disable.
 //   Adafruit ESP32-C6 Feather: 15, active HIGH

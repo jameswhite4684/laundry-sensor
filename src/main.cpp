@@ -61,6 +61,23 @@
 // memory is a scarce 8 KB that the state machine has a better claim on.
 laundry::Settings laundry::settings;
 
+uint8_t lis3dhAddr = LIS3DH_ADDR;
+
+static bool detectLis3dhAddress() {
+  const uint8_t alternateAddr =
+      static_cast<uint8_t>(LIS3DH_ADDR == 0x18 ? 0x19 : 0x18);
+  const uint8_t candidates[] = {
+      static_cast<uint8_t>(LIS3DH_ADDR), alternateAddr};
+  for (uint8_t address : candidates) {
+    if (laundry::readReg(address, 0x0F) == 0x33) {
+      lis3dhAddr = address;
+      return true;
+    }
+  }
+  lis3dhAddr = LIS3DH_ADDR;
+  return false;
+}
+
 #if POWER_MODE == 1
 #include "power/power.h"
 // RTC memory survives deep sleep. Everything the state machine needs to carry
@@ -203,12 +220,9 @@ static void logCycle(uint32_t durationSec, float peakRms);
 #endif
 static int batteryPercent();
 
-// Set when lis.begin() fails in POWER_MODE 0, where there is no sleep to retry
-// from. Detection is impossible; everything else carries on so the unit can be
-// reached and diagnosed instead of blinking itself flat.
-#if POWER_MODE == 0
+// Set when LIS3DH initialization is not confirmed. Mains mode keeps running so
+// the unit can be reached and diagnosed; battery mode sleeps and retries.
 static bool accelMissing = false;
-#endif
 #if OTA_ENABLED
 static void otaRunPendingIfAny();
 #endif
@@ -1032,25 +1046,25 @@ static void batteryWake() {
   // mode with BDU still set, and the unit detected nothing for a week while
   // looking perfectly healthy. The fuel gauge NACKs on this bus at every boot,
   // and a wedged i2c-ng driver accepts writes and delivers none of them.
-  if (!laundry::configureForSampling(LIS3DH_ADDR)) {
+  if (!laundry::configureForSampling(lis3dhAddr)) {
     // STEP 1: the bus. A wedged i2c-ng driver accepts writes and delivers none.
     laundry::dlogln("[accel] not sampling -- recovering I2C and retrying");
     const laundry::I2cRecovery rec = laundry::i2cBusRecover(PIN_SDA, PIN_SCL);
     Wire.begin(PIN_SDA, PIN_SCL);
     Wire.setClock(400000);
 
-    if (!laundry::configureForSampling(LIS3DH_ADDR)) {
+    if (!laundry::configureForSampling(lis3dhAddr)) {
       // STEP 2: the part. It is on always-on power and never resets with the
       // ESP32, so a stuck state outlives every reboot and every reflash. BOOT
       // is the only way to clear it short of unplugging the battery -- and on
       // a bonded unit, unplugging the battery means destroying the case.
       laundry::dlogln("[accel] rebooting the LIS3DH (CTRL_REG5 BOOT)");
-      laundry::accelReboot(LIS3DH_ADDR);
-      lis.begin(LIS3DH_ADDR);
+      laundry::accelReboot(lis3dhAddr);
+      lis.begin(lis3dhAddr);
       lis.setRange(LIS3DH_RANGE_4_G);
       lis.setDataRate(LIS3DH_DATARATE_50_HZ);
 
-      if (!laundry::configureForSampling(LIS3DH_ADDR)) {
+      if (!laundry::configureForSampling(lis3dhAddr)) {
         laundry::dlogf("[accel] DEAD after reboot (bus stuck=%d) -- this wake "
                        "cannot detect anything\n", rec.wasStuck ? 1 : 0);
       } else {
@@ -1096,16 +1110,16 @@ static void batteryWake() {
       laundry::dlogf("[power] WARNING: no plausible accel reading before burst"
                      " [c1=%02X c2=%02X c4=%02X st%02X "
                      "xl%02X xh%02X yl%02X yh%02X zl%02X zh%02X]\n",
-                     laundry::readReg(LIS3DH_ADDR, 0x20),
-                     laundry::readReg(LIS3DH_ADDR, 0x21),
-                     laundry::readReg(LIS3DH_ADDR, 0x23),
-                     laundry::readReg(LIS3DH_ADDR, 0x27),
-                     laundry::readReg(LIS3DH_ADDR, 0x28),
-                     laundry::readReg(LIS3DH_ADDR, 0x29),
-                     laundry::readReg(LIS3DH_ADDR, 0x2A),
-                     laundry::readReg(LIS3DH_ADDR, 0x2B),
-                     laundry::readReg(LIS3DH_ADDR, 0x2C),
-                     laundry::readReg(LIS3DH_ADDR, 0x2D));
+                     laundry::readReg(lis3dhAddr, 0x20),
+                     laundry::readReg(lis3dhAddr, 0x21),
+                     laundry::readReg(lis3dhAddr, 0x23),
+                     laundry::readReg(lis3dhAddr, 0x27),
+                     laundry::readReg(lis3dhAddr, 0x28),
+                     laundry::readReg(lis3dhAddr, 0x29),
+                     laundry::readReg(lis3dhAddr, 0x2A),
+                     laundry::readReg(lis3dhAddr, 0x2B),
+                     laundry::readReg(lis3dhAddr, 0x2C),
+                     laundry::readReg(lis3dhAddr, 0x2D));
     }
   }
 
@@ -1272,12 +1286,12 @@ static void batteryWake() {
     const bool machineActive = (u.state == laundry::State::Running ||
                                 u.state == laundry::State::Starting);
     if (machineActive) {
-      Wire.beginTransmission(LIS3DH_ADDR);
+      Wire.beginTransmission(lis3dhAddr);
       Wire.write(0x22);  // CTRL_REG3
       Wire.write(0x00);  // I1_IA1 off -- nothing routed to the INT1 pin
       Wire.endTransmission();
     } else {
-      laundry::configureMotionInterrupt(LIS3DH_ADDR, 5);
+      laundry::configureMotionInterrupt(lis3dhAddr, 5);
     }
   }
 #endif
@@ -1355,7 +1369,7 @@ static void batteryWake() {
   // Reading it also RELEASES THE LATCH, which is harmless here: setup() already
   // did that through holdMotionInterrupt() before this point.
 #if MOTION_WAKE_PIN >= 0
-  const uint8_t int1src = laundry::readReg(LIS3DH_ADDR, 0x31);
+  const uint8_t int1src = laundry::readReg(lis3dhAddr, 0x31);
 #else
   const uint8_t int1src = 0;
 #endif
@@ -2066,8 +2080,7 @@ void setup() {
   delay(10);
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(400000);
-  Wire.beginTransmission(LIS3DH_ADDR);
-  const bool sensorWithoutRail = (Wire.endTransmission() == 0);
+  const bool sensorWithoutRail = detectLis3dhAddress();
   if (!sensorWithoutRail) {
     digitalWrite(QT_RAIL_PIN, HIGH);
     delay(10);
@@ -2088,8 +2101,8 @@ void setup() {
   // is the BUS broken, or just the sensor? The MAX17048 fuel gauge sits at 0x36
   // on the same two wires but ON THE FEATHER ITSELF, not out on the QT cable.
   //
-  //   0x36 present, 0x18 absent  ->  bus and pull-ups fine; the fault is the
-  //                                  breakout, its cable, or its 3.3 V feed
+  //   0x36 present, no LIS3DH WHO_AM_I -> bus and pull-ups fine; the fault is
+  //                                       the breakout, cable, or 3.3 V feed
   //   nothing at all             ->  SDA/SCL or the pull-ups; a wiring fault on
   //                                  the bus rather than on the device
   //
@@ -2107,25 +2120,55 @@ void setup() {
       }
     }
     if (!found) Serial.print(" NOTHING FOUND");
-    Serial.printf("   (expect 0x18 accel, 0x36 fuel gauge)\n");
+    Serial.printf("   (expect 0x18 or 0x19 accel, 0x36 fuel gauge)\n");
   }
 #else
   laundry::dlogln("[i2c] boot scan skipped (I2C_SCAN_AT_BOOT 0)");
 #endif
 
-  if (!lis.begin(LIS3DH_ADDR)) {
-    laundry::dlogf("FATAL: no LIS3DH found at I2C address 0x%02X\n", LIS3DH_ADDR);
+  const bool addressDetected = detectLis3dhAddress();
+  if (addressDetected) {
+    laundry::dlogf("[accel] WHO_AM_I 0x33 at I2C address 0x%02X\n",
+                   lis3dhAddr);
+    if (lis3dhAddr != LIS3DH_ADDR) {
+      laundry::dlogf(
+          "[accel] WARNING: using non-default address 0x%02X "
+          "(configured default 0x%02X); check SDO strap, it may be floating\n",
+          lis3dhAddr, LIS3DH_ADDR);
+    }
+  } else {
+    laundry::dlogln(
+        "[accel] probe found no LIS3DH WHO_AM_I (0x33) at 0x18 or 0x19");
+  }
+  bool lisStarted = lis.begin(lis3dhAddr);
+  if (!lisStarted) {
+    const uint8_t other = (lis3dhAddr == 0x18) ? 0x19 : 0x18;
+    if (laundry::readReg(other, 0x0F) == 0x33) {
+      lis3dhAddr = other;
+      laundry::dlogf(
+          "[accel] alternate address 0x%02X answered WHO_AM_I after begin "
+          "failed; switching to it\n", lis3dhAddr);
+      if (lis3dhAddr != LIS3DH_ADDR) {
+        laundry::dlogf(
+            "[accel] WARNING: using non-default address 0x%02X "
+            "(configured default 0x%02X); check SDO strap, it may be floating\n",
+            lis3dhAddr, LIS3DH_ADDR);
+      }
+      lisStarted = lis.begin(lis3dhAddr);
+    }
+  }
+  if (!lisStarted) {
+    accelMissing = true;
+    laundry::dlogf("FATAL: no LIS3DH found at I2C address 0x%02X\n", lis3dhAddr);
     laundry::dlogln("Check wiring, then try the other address (0x18 / 0x19).");
-    // Say WHICH address it is at, instead of leaving it to a multi-hour hunt.
-    // SDO/SA0 open = 0x18, pulled high = 0x19; a floating or cold-soldered SDO
-    // drifts between them (DW-02, 30 Nov 2026: the always-on 3.3 V feed joint).
-    {
-      const uint8_t other = (LIS3DH_ADDR == 0x18) ? 0x19 : 0x18;
-      if (laundry::readReg(other, 0x0F) == 0x33)
-        laundry::dlogf("[accel] but a LIS3DH IS answering at 0x%02X (WHO_AM_I "
-                       "0x33) -- the SDO/address pin is floating or set wrong. "
-                       "Resolder SDO, or set LIS3DH_ADDR 0x%02X in config.h and "
-                       "rebuild.\n", other, other);
+    // Keep the 1.19.1 secondary-address diagnosis: if the probe and begin saw
+    // different bus states, report which address answered instead of hiding it.
+    const uint8_t other = (lis3dhAddr == 0x18) ? 0x19 : 0x18;
+    if (laundry::readReg(other, 0x0F) == 0x33) {
+      laundry::dlogf(
+          "[accel] alternate address 0x%02X answers WHO_AM_I 0x33; "
+          "check the SDO/address strap for an intermittent connection\n",
+          other);
     }
 
     // SLEEP AND RETRY. DO NOT SPIN.
@@ -2160,21 +2203,29 @@ void setup() {
     // and the LAN server stays reachable, which is how anyone would diagnose it.
     laundry::dlogln("[accel] continuing without the sensor -- no detection "
                     "possible, LAN server still reachable");
-    accelMissing = true;
 #endif
   }
+#if HEALTH_ENABLED
+  burstCapture.setAddr(lis3dhAddr);
+#endif
   if (!accelMissing) {
     lis.setRange(LIS3DH_RANGE_4_G);
     lis.setDataRate(LIS3DH_DATARATE_50_HZ);
     // begin() returning true is not proof the part works -- a NACKing bus has
     // passed begin() before (see DEVNOTES). WHO_AM_I == 0x33 is the physical
     // confirmation, so "ready" only prints when the sensor is genuinely there.
-    if (laundry::readReg(LIS3DH_ADDR, 0x0F) == 0x33) {
+    if (laundry::readReg(lis3dhAddr, 0x0F) == 0x33) {
       laundry::dlogln("[accel] LIS3DH ready, +/-4g @ 50Hz (WHO_AM_I 0x33)");
     } else {
       laundry::dlogf("[accel] begin() returned ok but WHO_AM_I != 0x33 at "
-                     "0x%02X -- treating the sensor as absent\n", LIS3DH_ADDR);
+                     "0x%02X -- treating the sensor as absent\n", lis3dhAddr);
       accelMissing = true;
+#if POWER_MODE == 1
+      laundry::dlogln("[accel] sleeping 60s and retrying -- NOT spinning");
+      Serial.flush();
+      esp_sleep_enable_timer_wakeup(60ULL * 1000000ULL);
+      esp_deep_sleep_start();
+#endif
     }
   }
 
@@ -2183,7 +2234,7 @@ void setup() {
   // powered for the accelerometer. The chip is bonded to the mounting wall, so
   // it measures the surface the cell actually sits against, which is the one
   // that matters. Relative counts only; see thermal.h.
-  laundry::thermalBegin(LIS3DH_ADDR);
+  laundry::thermalBegin(lis3dhAddr);
 
   // PRINT THE RAW COUNT ONCE, AT BOOT.
   //
@@ -2203,7 +2254,7 @@ void setup() {
   // calling it from the boot line, the alarm check and the cycle record would
   // let the floor fall three times as fast as intended.
   int8_t thermalHi = 0;
-  thermalCounts = laundry::thermalReadCounts(LIS3DH_ADDR, &thermalHi);
+  thermalCounts = laundry::thermalReadCounts(lis3dhAddr, &thermalHi);
   if (thermalCounts == INT16_MIN) {
     laundry::dlogln("[thermal] channel NOT responding -- warnings disabled");
   } else {
@@ -2225,8 +2276,8 @@ void setup() {
         "[thermal] channel ok, %d counts (relative, not degrees)"
         "  [cfg=%02X ctrl4=%02X hi=%d]\n",
         (int)thermalCounts,
-        laundry::thermalReadReg(LIS3DH_ADDR, laundry::LIS3DH_TEMP_CFG_REG),
-        laundry::thermalReadReg(LIS3DH_ADDR, laundry::LIS3DH_CTRL_REG4),
+        laundry::thermalReadReg(lis3dhAddr, laundry::LIS3DH_TEMP_CFG_REG),
+        laundry::thermalReadReg(lis3dhAddr, laundry::LIS3DH_CTRL_REG4),
         (int)thermalHi);
   }
 
@@ -2491,7 +2542,7 @@ void setup() {
   // TEMPORARY DIAGNOSTIC -- asserts the accelerometer interrupt and halts, so
   // both ends of the INT wire can be measured with a meter. Set back to 0 after.
   pinMode(MOTION_WAKE_PIN, INPUT_PULLDOWN);
-  laundry::holdMotionInterrupt(LIS3DH_ADDR);
+  laundry::holdMotionInterrupt(lis3dhAddr);
   delay(100);
   laundry::dlogln();
   laundry::dlogln("  ============== MOTION WAKE HOLD MODE ==============");
@@ -2505,8 +2556,8 @@ void setup() {
   laundry::dlogln();
   for (;;) {
     laundry::dlogf("[hold] INT1_SRC=0x%02X (IA=%d)  GPIO%d reads %s\n",
-                  laundry::readReg(LIS3DH_ADDR, 0x31),
-                  (laundry::readReg(LIS3DH_ADDR, 0x31) & 0x40) ? 1 : 0,
+                  laundry::readReg(lis3dhAddr, 0x31),
+                  (laundry::readReg(lis3dhAddr, 0x31) & 0x40) ? 1 : 0,
                   MOTION_WAKE_PIN,
                   digitalRead(MOTION_WAKE_PIN) ? "HIGH" : "low");
     delay(2000);
@@ -2517,7 +2568,7 @@ void setup() {
   // TEMPORARY DIAGNOSTIC -- see MOTION_WAKE_WATCH in config.h. Real motion
   // config, then poll forever so the unit can be shaken by hand and watched.
   pinMode(MOTION_WAKE_PIN, INPUT_PULLDOWN);
-  laundry::configureMotionInterrupt(LIS3DH_ADDR, 5);
+  laundry::configureMotionInterrupt(lis3dhAddr, 5);
   laundry::dlogln();
   laundry::dlogln("  ============== MOTION WAKE WATCH MODE ==============");
   laundry::dlogln("   Pick the unit up and shake it.");
@@ -2529,7 +2580,7 @@ void setup() {
   {
     uint32_t fired = 0;
     for (uint32_t i = 0;; ++i) {
-      const uint8_t src = laundry::readReg(LIS3DH_ADDR, 0x31);
+      const uint8_t src = laundry::readReg(lis3dhAddr, 0x31);
       const bool pin = digitalRead(MOTION_WAKE_PIN) == HIGH;
       if ((src & 0x40) || pin) ++fired;
       laundry::dlogf("[watch] %4lu  INT1_SRC=0x%02X IA=%d  pin=%-4s  fired %lu\n",
@@ -2547,11 +2598,11 @@ void setup() {
   // drifts high and wakes the chip constantly. The pulldown makes a missing wire
   // read LOW and therefore harmless.
   pinMode(MOTION_WAKE_PIN, INPUT_PULLDOWN);
-  laundry::configureMotionInterrupt(LIS3DH_ADDR, 5);  // ~0.16g at +/-4g
+  laundry::configureMotionInterrupt(lis3dhAddr, 5);  // ~0.16g at +/-4g
 
   if (!laundry::rtc.motionWireChecked) {
     laundry::rtc.motionWirePresent =
-        laundry::detectMotionWire(LIS3DH_ADDR, MOTION_WAKE_PIN);
+        laundry::detectMotionWire(lis3dhAddr, MOTION_WAKE_PIN);
     laundry::rtc.motionWireChecked = true;
   }
   if (laundry::rtc.motionWirePresent) {
@@ -2579,7 +2630,7 @@ void setup() {
   // Its "idle RMS" of 0.038 was quantisation noise on a filtered signal, not a
   // measurement -- which is why the two modes' numbers could never be
   // reconciled. Here there is no sleep to return to, so this is set once.
-  laundry::configureForSampling(LIS3DH_ADDR);
+  laundry::configureForSampling(lis3dhAddr);
 
   const bool modeStarted = WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);  // keeps MQTT responsive; irrelevant on USB power
@@ -2889,7 +2940,7 @@ void loop() {
     const uint32_t nowMs = millis();
     if (nowMs - lastProbeMs >= 300) {
       lastProbeMs = nowMs;
-      const int seen = (laundry::readReg(LIS3DH_ADDR, 0x0F) == 0x33) ? 1 : 0;
+      const int seen = (laundry::readReg(lis3dhAddr, 0x0F) == 0x33) ? 1 : 0;
       if (seen != lastSeen) {
         lastSeen = seen;
         Serial.printf("[accel] %s at %lus\n",
