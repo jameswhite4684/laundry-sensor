@@ -295,6 +295,8 @@ class HealthMonitor {
   }
 
   uint32_t cyclesObserved() const { return cycles_; }
+  bool warmedUp() const { return cycles_ >= cfg_.warmupCycles; }
+  uint32_t warmupTarget() const { return cfg_.warmupCycles; }
   const FeatureTracker& tracker(Feature f) const {
     return trackers_[static_cast<int>(f)];
   }

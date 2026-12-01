@@ -8,7 +8,7 @@
 // Firmware version. Bumped on every release; the OTA layer records the last
 // applied version in NVS so a retained update command cannot reflash forever,
 // and the setup page shows it so a customer can tell you what they are running.
-#define FIRMWARE_VERSION "1.18.0"
+#define FIRMWARE_VERSION "1.19.0"
 
 // ---------------------------------------------------------------------------
 // 1. Identity
@@ -147,7 +147,7 @@
 // Battery mode reaches the SAME cycle-detection result as mains mode -- this is
 // verified in test/sim_detector.cpp, not assumed -- with up to 30 seconds more
 // latency on the "done" alert.
-#define POWER_MODE 1
+#define POWER_MODE 0
 
 // Charge-temperature WARNING.
 //

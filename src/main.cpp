@@ -2898,6 +2898,12 @@ void loop() {
   if (laundry::settings.configured && WiFi.status() == WL_CONNECTED) {
     netServer.setBatteryPct(batteryPercent());
     netServer.setAttested(deviceAttested);
+#if HEALTH_ENABLED
+    if (health)
+      netServer.setHealthBaseline(health->cyclesObserved(),
+                                  health->warmupTarget(), health->warmedUp(),
+                                  prefs.getUInt("hlth_clr", 0));
+#endif
     netServer.tick(true, millis());
 
     // Test notification, requested from the LAN settings form. Sent from here

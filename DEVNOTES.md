@@ -2,10 +2,42 @@
 
 This file preserves revision context that was previously embedded in production source files. It is not runtime documentation and should not be used to change firmware behavior without checking the corresponding source invariants.
 
+## Recurring fault: a device that answers before it can measure
+
+Four separate "dead part" diagnoses on this project turned out to be the same
+thing — an I2C device acknowledging its address, accepting configuration, and
+returning data it had not produced yet. Each cost days.
+
+| Symptom | Reality |
+|---|---|
+| LIS3DH temperature read `-7, -5, -3, -11` across four still boots | ADC had not converted; output registers held stale content |
+| Burst read `x=0 y=0 z=-4` with `STATUS` clear | read inside the dead window after a mode change |
+| Sampling RMS of 8 m/s^2 on a motionless desk | read during the post-`begin()` window, so the high-pass filter saw a gravity-sized step |
+| MAX17048 reported `0.00 V` against 4.06 V measured at the terminals | VCELL read before the first conversion |
+
+**Why it keeps happening.** An I2C handshake proves a device is powered and
+addressable. It proves nothing about whether its analog front end has run. Both
+the Arduino libraries and our own code have repeatedly treated a successful
+`begin()` as a working sensor.
+
+**What actually catches it.** Not a status bit — `readReg()` returns `0xFF` on a
+failed read, and `0xFF & ZYXDA` is true, so a dead bus once *passed* a
+data-ready check. What works is asserting on the physical quantity:
+
+- an accelerometer anywhere on earth measures about 1 g
+- a connected LiPo sits between 2.5 V and 4.5 V
+- a temperature channel moves when you warm the case
+
+**The rule:** after configuring any I2C device, wait, then read a value and
+check it is physically plausible before believing the device works. A plausible
+reading is the only proof; everything else is the device agreeing to be talked
+to.
+
 ## Acceleration and I2C
 
 - In the 3-10 Oct 2026 period, DW-01 detected nothing: every wake logged threshold 0.080, the configured floor, and the boot line showed `ctrl4=98` (BDU set). The LIS3DH was on always-on power and retained the BDU bit; ignored I2C write return values hid the problem. It also had stale configuration on the NACK-plagued bus, so every write must be checked and the relevant registers read back.
 - DW-01's red QT conductor was moved to always-on 3.3 V so the LIS3DH could hold its interrupt line through deep sleep. The consequence was that the sensor never power-cycled on reset, reflash, or sleep. DW-02, still on switchable rail power, reset to factory defaults every wake. On 10 Oct 2026 both units ran the same binary: DW-02 read 10.07 m/s^2 and DW-01 read zero on every axis. Dropping ODR to zero is the closest available software power-cycle.
+- **I2C address float (DW-02, 30 Nov 2026):** DW-02's health records were all zeros -- `mean_rms`, crest, kurtosis, high_band and centroid blank with `spectral_valid` clear across every record -- so the baselines had been learning from nothing. The cause was the accelerometer enumerating at I2C `0x19` while `LIS3DH_ADDR` is hardcoded to `0x18`: `lis.begin(0x18)` failed with `FATAL: no LIS3DH found`, the unit ran "without the sensor", and no cycle ever reached the Running state. The address is set physically by the SDO/SA0 pin (SDO open = `0x18`, pulled high = `0x19`) and had read `0x18` the day before, so the pin was floating -- traced to the always-on 3.3 V sensor-feed joint. Resoldered 30 Nov 2026, after which the scan showed a stable `0x18`, `WHO_AM_I 0x33`, and the thermal channel responding again. OPEN: firmware still logs `[accel] LIS3DH ready` after the `begin()` FATAL because execution falls through to that line; it should try both `0x18`/`0x19` and gate the "ready" log on `WHO_AM_I == 0x33` rather than declaring success on a dead bus.
 
 ## Detector and power behavior
 
@@ -35,10 +67,11 @@ This file preserves revision context that was previously embedded in production 
 - **Fix shipped in 1.17.4 (PR #10):** Disable Arduino Wi-Fi persistence with `WiFi.persistent(false)` and report failed version-floor writes. Migrate the history to one compact 32-summary blob, retaining the newest 32 records and removing obsolete keys. The recent legacy records remain until the blob is committed, allowing an interrupted migration to retry.
 - **Device result:** On 30 Nov 2026, DW-01 running 1.17.4 in power mode 0 (mains, continuous) connected, received an IP address, and started its HTTPS server. RSSI was -80 dBm, which is weak. This confirms station startup worked for that boot, not connection reliability; it does not verify battery-mode reconnects or confirm history migration completed on the device.
 - **Battery-mode capture:** A later 1.17.4 log showed motion wake active on GPIO1 and a 900-second scheduled sleep. Captured wake lines were motion-triggered (`src65`, `m9/t0`); the COM5 disconnect/reconnect is consistent with USB serial disappearing during deep sleep. Because output was missed during reconnects, exact wake intervals cannot be inferred. Initially the battery was believed depleted and charging when the gauge reported `0.00V`; after charging, the user measured 4.06 V while firmware still reported `0.00V`. The I2C scan saw address `0x36`, which confirms a device responds but not that its VCELL register returns valid data.
-- **Battery-gauge diagnostic change (30 Nov 2026):** On an invalid MAX17048 VCELL reading, firmware now waits 250 ms and retries once. If it remains outside the accepted 2.5–4.5 V range, it logs the IC version and treats the gauge as unavailable; battery reporting continues to use unknown values rather than inventing a percentage. Feather C6 builds and focused tests passed. This diagnostic retry has not yet been flashed to DW-02, so the cause of the invalid reading remains unconfirmed.
-- **MQTT opt-in change (30 Nov 2026):** Firmware version bumped to 1.18.0 for this feature and battery-diagnostic update. MQTT remains compiled in but fresh settings now default to disabled with blank broker credentials. Both setup and maintenance portals expose an enable toggle and require a broker address before enabling; disabling retains saved broker details. Connection, discovery, publish, and client-loop work are gated by the saved setting. Existing NVS settings are preserved, so previously configured devices may need MQTT switched off in the portal. The Feather C6 build, 10 focused settings checks, and page-size guard passed; the full runner's two firmware stub-link checks still lack `driver/gpio.h` and `esp_system.h`.
+- **Battery-gauge diagnostic change (30 Nov 2026):** On an invalid MAX17048 VCELL reading, firmware now waits 250 ms and retries once. If it remains outside the accepted 2.5–4.5 V range, it logs the IC version and treats the gauge as unavailable; battery reporting continues to use unknown values rather than inventing a percentage. Feather C6 builds and focused tests passed. As of 30 Nov 2026 both DW-01 and DW-02 run 1.18.0 with this retry. The invalid reading was traced to a race reading VCELL before the gauge's first conversion -- the same "answers before it can measure" fault described at the top of this file -- which the retry addresses.
+- **MQTT opt-in change (30 Nov 2026):** Firmware version bumped to 1.18.0 for this feature and battery-diagnostic update. MQTT remains compiled in but fresh settings now default to disabled with blank broker credentials. Both setup and maintenance portals expose an enable toggle and require a broker address before enabling; disabling retains saved broker details. Connection, discovery, publish, and client-loop work are gated by the saved setting. Existing NVS settings are preserved, so previously configured devices may need MQTT switched off in the portal. The Feather C6 build, 10 focused settings checks, and page-size guard passed. The two firmware stub-link checks that had been failing for missing `driver/gpio.h` and `esp_system.h` had those stubs restored in commit ae6e654; re-run the full runner to confirm they now link.
+- **Health-baseline visibility and reset (1.19.0, 30 Nov 2026):** Learned baselines live in the NVS `health` blob and survive a reflash by design (a power blip should not erase weeks of learning), so the poisoned zero-baselines from the dead-sensor period above persisted across every reflash and kept being restored as "22 cycles learned". The only resets were the MQTT `health_ack` topic and a full factory reset; with MQTT opt-out by default since 1.18.0, a unit with MQTT off had no non-destructive way to clear baselines. 1.19.0 adds a digest-authed LAN endpoint `POST /api/health/reset` that removes the `health` blob, stamps the clear time to NVS key `hlth_clr` (only when the clock is NTP-synced, > 2020), and reboots so the in-memory monitor cannot re-persist the old state; a maintenance-portal "Reset health baselines" button with a two-step confirm (no modal dialog, since the action reboots); and a "Health baseline" status card showing state (Learning/Established), warm-up progress (`cyclesObserved` / `warmupCycles` = 20) and the last-cleared timestamp. Added `warmedUp()`/`warmupTarget()` accessors; `main.cpp` pushes the three scalars to the web layer each service tick so `netserver.h` never needs the `HealthMonitor` type. Built, flashed to DW-02 and verified on 30 Nov 2026: the card renders, the button clears and reboots, and `Last cleared` populated (shown in UTC). Last-cleared stamps only on the LAN reset path, not the MQTT ack, and not factory reset, which runs before NTP.
 - **Runtime estimate:** The boot message's "2-3 years" is a projection, not a measured result. `PARTS.md` estimates 2.8 years at three loads/week, 18 months at seven, and 10 months at fourteen, assuming motion wake, permanent sensor power, removal of the breakout LED, and other modeled currents. Continuous mode 0 is not a battery mode and can drain a 2000 mAh pack in about a day. Verify runtime from post-charge battery data over several weeks.
-- **Validation and follow-up:** Feather C6 builds passed in battery and continuous modes; focused migration tests cover record retention and retry after a failed compact write. The full test runner had 19 suites/374 assertions pass, but its two firmware-stub link checks fail because `test/stubs` lacks `driver/gpio.h` and `esp_system.h`. Still verify NVS/history migration and Wi-Fi reconnects on the device in battery mode. The reported Wi-Fi RSSI was weak (-80 dBm). Redact setup credentials from shared serial logs.
+- **Validation and follow-up:** Feather C6 builds passed in battery and continuous modes; focused migration tests cover record retention and retry after a failed compact write. The full test runner had 19 suites/374 assertions pass; its two firmware-stub link checks had been failing because `test/stubs` lacked `driver/gpio.h` and `esp_system.h`, both restored in ae6e654 (re-run to confirm the link). Still verify NVS/history migration and Wi-Fi reconnects on the device in battery mode. The reported Wi-Fi RSSI was weak (-80 dBm). Redact setup credentials from shared serial logs.
 
 ## HTTP and settings history
 

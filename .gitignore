@@ -86,3 +86,6 @@ anet_e10_archive/
 # changes on every flash; committing it would bury real source diffs. The files
 # stay on disk and are still readable -- they are just not history.
 logs/
+
+# Per-unit records incl. setup passwords -- keep local, never publish
+UNITS.md

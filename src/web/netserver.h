@@ -31,6 +31,7 @@
 #pragma once
 
 #include <stdarg.h>  // the chunked page renderer in hIndex is variadic
+#include <time.h>    // gmtime_r/strftime for the health-baseline card
 #include <stdint.h>
 
 namespace laundry {
@@ -142,6 +143,15 @@ class NetServer {
 #endif
   void setPrefs(Preferences* p) { prefs_ = p; }
   void setBatteryPct(int pct) { batteryPct_ = pct; }
+  // Pushed from main.cpp (which owns the health monitor) so the web layer
+  // never needs the HealthMonitor type. clearedEpoch is 0 when unknown.
+  void setHealthBaseline(uint32_t cycles, uint32_t target, bool warmed,
+                         uint32_t clearedEpoch) {
+    healthCycles_ = cycles;
+    healthTarget_ = target;
+    healthWarmed_ = warmed;
+    healthClearedEpoch_ = clearedEpoch;
+  }
 
   // Polled and cleared by loop(). Public for the same reason portal.h's
   // equivalent is: the send has to happen outside the request handler.
@@ -213,6 +223,9 @@ class NetServer {
     reg("/api/save", HTTP_POST, hSave);
     reg("/api/diag.txt", HTTP_GET, hDiag);
     reg("/api/test", HTTP_POST, hTest);
+#if HEALTH_PERSIST
+    reg("/api/health/reset", HTTP_POST, hHealthReset);
+#endif
 #if DATALOG_ENABLED
     reg("/api/log.csv", HTTP_GET, hLogCsv);
 #endif
@@ -519,6 +532,33 @@ class NetServer {
 #else
       0UL);
 #endif
+
+    char cleared[40];
+    if (self->healthClearedEpoch_ > 0) {
+      time_t t = (time_t)self->healthClearedEpoch_;
+      struct tm tmv;
+      gmtime_r(&t, &tmv);
+      strftime(cleared, sizeof(cleared), "%Y-%m-%d %H:%M UTC", &tmv);
+    } else {
+      snprintf(cleared, sizeof(cleared), "not since boot");
+    }
+    put(
+      "<fieldset><legend>Health baseline</legend><div class=g>"
+      "<div class=k><b>State</b><span>%s</span></div>"
+      "<div class=k><b>Warm-up</b><span>%u / %u cycles</span></div>"
+      "<div class=k><b>Last cleared</b><span>%s</span></div></div>"
+      "<p class=h>%s</p>"
+      "<button id=hr>Reset health baselines</button>"
+      "<p class=h id=hrm>Wipes learned baselines and restarts warm-up; the unit reboots.</p>"
+      "</fieldset>",
+      self->healthWarmed_ ? "Established" : "Learning",
+      (unsigned)self->healthCycles_, (unsigned)self->healthTarget_,
+      cleared,
+      self->healthWarmed_
+        ? "Reference locked; new loads are checked against it."
+        : "Still learning this machine -- faults are not flagged until "
+          "warm-up completes.");
+
     put(
       // SETTINGS, WITH A FORM RATHER THAN A CURL COMMAND.
       //
@@ -686,6 +726,20 @@ class NetServer {
       "'Sent. If nothing arrives, the phone is not subscribed to this topic.':"
       "'Failed: '+(d.err||'unknown')})"
       ".catch(function(){s.disabled=false;m.textContent='Could not reach the sensor.'})};"
+      // Two-step confirm rather than a native confirm() dialog: a dialog blocks
+      // the page, and this action reboots the unit, so make the second click
+      // deliberate without a modal.
+      "E('hr').onclick=function(){var s=this,m=E('hrm');"
+      "if(s.dataset.armed!='1'){s.dataset.armed='1';"
+      "s.textContent='Click again to confirm - this reboots the unit';"
+      "setTimeout(function(){s.dataset.armed='';"
+      "s.textContent='Reset health baselines'},4000);return}"
+      "s.dataset.armed='';s.disabled=true;s.textContent='Reset health baselines';"
+      "m.textContent='Clearing baselines, rebooting...';"
+      "fetch('/api/health/reset',{method:'POST'}).then(function(r){return r.json()})"
+      ".then(function(d){m.textContent=(d&&d.ok)?"
+      "'Cleared. Rebooting - reload the page in ~10s.':'Reset failed.'})"
+      ".catch(function(){m.textContent='Rebooting - reload the page in ~10s.'})};"
       "E('sv').onclick=function(){var m=E('sm'),n=E('n').value.trim();"
       "if(!n){m.textContent='Give it a name.';return}"
       // 'none' rather than an empty alerts=, which the device would read as
@@ -822,6 +876,36 @@ class NetServer {
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, "{\"ok\":true}");
   }
+
+#if HEALTH_PERSIST
+  // Wipe ONLY the persisted health baselines, then reboot. On restart
+  // healthLoad() finds no blob and starts a clean warm-up -- a true reset,
+  // unlike the MQTT health_ack path, which re-opens the reference in place and
+  // keeps the learned cycle count. The reboot is deliberate: it stops the
+  // in-memory monitor from re-persisting the old baselines on the next
+  // healthSave(). Protected by reg()'s digest auth, so no broker-style rate
+  // limit is needed.
+  static esp_err_t hHealthReset(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    if (!self->prefs_) return httpd_resp_send_500(req);
+    // Record WHEN the baseline was cleared so the portal can show it. Only a
+    // synced clock is meaningful (> 2020); otherwise leave the old value.
+    time_t clrNow = 0;
+    time(&clrNow);
+    if (clrNow > 1577836800)
+      self->prefs_->putUInt("hlth_clr", (uint32_t)clrNow);
+    const bool removed = self->prefs_->remove("health");
+    Serial.printf("[health] baselines cleared via LAN (%s), rebooting\n",
+                  removed ? "removed" : "no blob");
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_sendstr(req,
+        "{\"ok\":true,\"msg\":\"baselines cleared, rebooting\"}");
+    delay(200);     // let the response flush before the reset
+    ESP.restart();
+    return ESP_OK;  // not reached
+  }
+#endif
 
   static esp_err_t hDiag(httpd_req_t* req) {
     if (!authOk(req)) return ESP_OK;
@@ -1021,6 +1105,10 @@ class NetServer {
 #endif
   Preferences* prefs_ = nullptr;
   int batteryPct_ = -1;
+  uint32_t healthCycles_ = 0;
+  uint32_t healthTarget_ = 0;
+  bool     healthWarmed_ = false;
+  uint32_t healthClearedEpoch_ = 0;  // unix epoch of last baseline clear, 0=unknown
   // -1 means "no window has completed yet", which status.h renders as null. A
   // 0.0 default would claim the machine is perfectly still before anything has
   // been measured.
