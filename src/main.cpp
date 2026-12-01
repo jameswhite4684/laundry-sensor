@@ -2116,6 +2116,17 @@ void setup() {
   if (!lis.begin(LIS3DH_ADDR)) {
     laundry::dlogf("FATAL: no LIS3DH found at I2C address 0x%02X\n", LIS3DH_ADDR);
     laundry::dlogln("Check wiring, then try the other address (0x18 / 0x19).");
+    // Say WHICH address it is at, instead of leaving it to a multi-hour hunt.
+    // SDO/SA0 open = 0x18, pulled high = 0x19; a floating or cold-soldered SDO
+    // drifts between them (DW-02, 30 Nov 2026: the always-on 3.3 V feed joint).
+    {
+      const uint8_t other = (LIS3DH_ADDR == 0x18) ? 0x19 : 0x18;
+      if (laundry::readReg(other, 0x0F) == 0x33)
+        laundry::dlogf("[accel] but a LIS3DH IS answering at 0x%02X (WHO_AM_I "
+                       "0x33) -- the SDO/address pin is floating or set wrong. "
+                       "Resolder SDO, or set LIS3DH_ADDR 0x%02X in config.h and "
+                       "rebuild.\n", other, other);
+    }
 
     // SLEEP AND RETRY. DO NOT SPIN.
     //
@@ -2152,9 +2163,20 @@ void setup() {
     accelMissing = true;
 #endif
   }
-  lis.setRange(LIS3DH_RANGE_4_G);
-  lis.setDataRate(LIS3DH_DATARATE_50_HZ);
-  laundry::dlogln("[accel] LIS3DH ready, +/-4g @ 50Hz");
+  if (!accelMissing) {
+    lis.setRange(LIS3DH_RANGE_4_G);
+    lis.setDataRate(LIS3DH_DATARATE_50_HZ);
+    // begin() returning true is not proof the part works -- a NACKing bus has
+    // passed begin() before (see DEVNOTES). WHO_AM_I == 0x33 is the physical
+    // confirmation, so "ready" only prints when the sensor is genuinely there.
+    if (laundry::readReg(LIS3DH_ADDR, 0x0F) == 0x33) {
+      laundry::dlogln("[accel] LIS3DH ready, +/-4g @ 50Hz (WHO_AM_I 0x33)");
+    } else {
+      laundry::dlogf("[accel] begin() returned ok but WHO_AM_I != 0x33 at "
+                     "0x%02X -- treating the sensor as absent\n", LIS3DH_ADDR);
+      accelMissing = true;
+    }
+  }
 
   // Temperature channel on. Must come AFTER lis.begin(), which rewrites the
   // control registers, and it costs nothing at runtime -- the ADC is already
