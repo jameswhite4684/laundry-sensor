@@ -52,6 +52,7 @@
 #include <Wire.h>
 
 #include "core/config.h"
+#include "sensing/thermal_alarm.h"
 
 namespace laundry {
 
@@ -61,31 +62,6 @@ namespace laundry {
 // value nobody can sanity-check by eye.
 static const uint8_t LIS3DH_TEMP_CFG_REG = 0x1F;
 static const uint8_t LIS3DH_TEMP_CFG_ENABLE = 0xC0;  // ADC_EN | TEMP_EN
-
-// How many counts above the coldest-ever reading counts as "hot". Measured at
-// roughly one count per degree (30 counts for a blow dryer, 28 Sep 2026), so
-// this is about 25 C of rise over the coldest ambient the unit has seen.
-//
-// Sanity-check against the hazard: LiPo charging becomes risky above about 45 C.
-// A laundry room that gets down to 18-20 C overnight puts the trigger at roughly
-// 43-45 C, which is the right neighbourhood -- not by design, but worth knowing
-// the arithmetic lands there.
-//
-// Deliberately coarse. The sensor is uncalibrated, the reference is a running
-// minimum rather than a known temperature, and the cost of a false alarm on a
-// fire-safety warning is that people stop reading them. A conservative
-// threshold that fires rarely and means something beats a tight one that cries
-// wolf about a sunny afternoon.
-#ifndef THERMAL_RISE_ALARM_COUNTS
-#define THERMAL_RISE_ALARM_COUNTS 25
-#endif
-
-// Re-arm hysteresis, so a reading hovering at the threshold cannot alternate
-// alarm/clear on every wake and notify forever off the battery it is warning
-// about. Same reasoning as the battery alert latches in power.h.
-#ifndef THERMAL_CLEAR_COUNTS
-#define THERMAL_CLEAR_COUNTS 18
-#endif
 
 // OUT_ADC3_L. Bit 7 of the register address requests auto-increment, which is
 // what allows both halves to come back from one read.
