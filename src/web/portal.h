@@ -69,6 +69,10 @@ class Portal {
   // -1 when there is no fuel gauge. Used to apply the same battery guard to a
   // portal upload as to a network update.
   void setBatteryPct(int pct) { batteryPct_ = pct; }
+  void setPowerStatus(bool externalPower, bool gaugeOk) {
+    externalPower_ = externalPower;
+    gaugeOk_ = gaugeOk;
+  }
 
   // Unattested hardware is refused updates, same as over the network. Set from
   // main.cpp so the rule lives in exactly one place.
@@ -250,7 +254,8 @@ class Portal {
   // will fit in RAM, so it is sent as it is read.
   void apiDiag() {
     char body[1024];
-    laundry::buildStatusJson(body, sizeof(body), batteryPct_,
+    laundry::buildStatusJson(body, sizeof(body), batteryPct_, externalPower_,
+                             gaugeOk_,
 #if DATALOG_ENABLED
                              log_ ? (unsigned long)log_->writtenCount() : 0UL,
 #else
@@ -594,6 +599,8 @@ class Portal {
   DNSServer dns_;
   bool maintenance_ = false;
   int batteryPct_ = -1;
+  bool externalPower_ = false;
+  bool gaugeOk_ = false;
   const char* certFp_ = nullptr;
 #if DATALOG_ENABLED
   DataLog* log_ = nullptr;

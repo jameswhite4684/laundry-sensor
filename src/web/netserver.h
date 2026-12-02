@@ -143,6 +143,10 @@ class NetServer {
 #endif
   void setPrefs(Preferences* p) { prefs_ = p; }
   void setBatteryPct(int pct) { batteryPct_ = pct; }
+  void setPowerStatus(bool externalPower, bool gaugeOk) {
+    externalPower_ = externalPower;
+    gaugeOk_ = gaugeOk;
+  }
   // Pushed from main.cpp (which owns the health monitor) so the web layer
   // never needs the HealthMonitor type. clearedEpoch is 0 when unknown.
   void setHealthBaseline(uint32_t cycles, uint32_t target, bool warmed,
@@ -393,10 +397,14 @@ class NetServer {
   static esp_err_t hIndex(httpd_req_t* req) {
     if (!authOk(req)) return ESP_OK;
     NetServer* self = (NetServer*)req->user_ctx;
-    const int batt = self->batteryPct_;
-    char battStr[16];
-    if (batt < 0) snprintf(battStr, sizeof(battStr), "USB");
-    else snprintf(battStr, sizeof(battStr), "%d%%", batt);
+    char powerSource[48];
+    laundry::formatPowerSource(powerSource, sizeof(powerSource),
+                               self->batteryPct_, self->externalPower_,
+                               self->gaugeOk_);
+    char liveRms[20], liveThreshold[20];
+    if (self->rms_ < 0.0f) snprintf(liveRms, sizeof(liveRms), "n/a");
+    else snprintf(liveRms, sizeof(liveRms), "%.3f", self->rms_);
+    snprintf(liveThreshold, sizeof(liveThreshold), "%.3f", self->thr_);
 
     // Device name FIRST in the title, brand second. Tabs truncate from the right,
     // and the customer's problem is telling two drumwise tabs apart -- so "Dryer
@@ -444,7 +452,7 @@ class NetServer {
             ? (unsigned)settings.quietSeconds
             : (unsigned)laundry::defaultQuietSeconds(settings.machineType);
 
-    // STREAMED IN FIVE CHUNKS, not rendered into one buffer.
+    // Streamed in bounded chunks rather than rendered into one page buffer.
     //
     // Chunking removes the ceiling as well as the spike: there is no total size
     // to exceed, so a truncation check is no longer needed. /api/log.csv has streamed for the same reason since it was
@@ -510,23 +518,61 @@ class NetServer {
       // muted small-caps styling the plain label rule applies.
       "label.ck{display:flex;align-items:center;gap:9px;font-size:14px;"
       "color:var(--fg);margin:7px 0 0;cursor:pointer}"
-      "label.ck input{width:auto;margin:0;flex:0 0 auto}"
+      "label.ck input{width:auto;margin:0;flex:0 0 auto}",
+      nmEsc);
+    put(
       ".bar{height:8px;background:var(--bg);border:1px solid var(--l);border-radius:4px;"
       "overflow:hidden;margin:9px 0 0}.bar i{display:block;height:100%%;background:var(--a);width:0}"
       ".h{font-size:12px;color:var(--m);margin:6px 0 0}"
       "code{font-size:10px;word-break:break-all;background:var(--bg);padding:7px;"
       "border-radius:6px;display:block;border:1px solid var(--l)}"
-      ".k img{width:17px;height:17px;vertical-align:-3px;margin-right:5px}</style>",
-      nmEsc);
+      ".k img{width:17px;height:17px;vertical-align:-3px;margin-right:5px}"
+      ".tabs{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 16px}"
+      ".tabs button{flex:1 1 auto;width:auto;margin:0;padding:9px 8px;"
+      "font:inherit;font-size:13px;color:var(--m)}"
+      ".tabs button:hover{border-color:var(--m)}"
+      ".tabs button[aria-selected=true]{background:var(--a);color:#16283a;"
+      "border-color:#0b7a87;font-weight:600}"
+      ".tabs button:focus-visible{outline:3px solid #284561;outline-offset:2px}"
+      ".live{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 4px}"
+      ".stat{background:var(--bg);border:1px solid var(--l);border-radius:8px;"
+      "padding:10px 12px}.stat b{display:block;font-size:11px;color:var(--m);"
+      "font-weight:400}.stat span{font-size:20px;font-variant-numeric:tabular-nums}"
+      ".pill{display:inline-block;font-size:13px;padding:3px 11px;border-radius:20px;"
+      "background:var(--bg);border:1px solid var(--l);color:var(--m)}"
+      ".pill.run{background:#e1f5ee;color:#1f8a5c;border-color:#9fe1cb}"
+      "@media(prefers-color-scheme:dark){.pill.run{background:#123f34;"
+      "color:#6fd9b4;border-color:#2f7f66}}"
+      "pre#raw{font-size:11px;white-space:pre-wrap;word-break:break-all;"
+      "background:var(--bg);border:1px solid var(--l);border-radius:6px;"
+      "padding:9px;margin:9px 0 0}.ft{color:var(--m);font-size:11px;"
+      "text-align:center;margin:20px 0 0}</style>");
     put(
       "<div class=w>" BRAND_HEADER
-      "<fieldset><legend>Status</legend><div class=g>"
+      "<div class=tabs role=tablist aria-label=\"Device sections\">"
+      "<button type=button role=tab aria-selected=true data-tab=status>Status</button>"
+      "<button type=button role=tab aria-selected=false data-tab=notif>Notifications</button>"
+      "<button type=button role=tab aria-selected=false data-tab=settings>Settings</button>"
+      "<button type=button role=tab aria-selected=false data-tab=history>History</button>"
+      "<button type=button role=tab aria-selected=false data-tab=upgrade>Upgrade</button>"
+      "</div><section id=status>"
+      "<fieldset><legend>Live</legend><div class=live>"
+      "<div class=stat><b>Vibration now</b><span id=rms>%s</span></div>"
+      "<div class=stat><b>Trigger level</b><span id=thr>%s</span></div></div>"
+      "<div class=bar><i id=barfill></i></div>"
+      "<p class=h>Status: <span class=pill id=state>%s</span> "
+      "<span id=quiet></span></p></fieldset>"
+      "<fieldset><legend>Device</legend><div class=g>"
       "<div class=k><b>Machine</b><span><img src=\"/logo.svg\" alt=\"\">%s</span></div>"
-      "<div class=k><b>Power</b><span>%s</span></div>"
-      "<div class=k><b>Signal</b><span>%d dBm</span></div>"
-      "<div class=k><b>Cycles logged</b><span>%lu</span></div></div>"
-      "<a class=btn href=\"/api/status\">Raw status (JSON)</a></fieldset>",
-      sub, isDryer() ? "Dryer" : "Washer", battStr, (int)WiFi.RSSI(),
+      "<div class=k><b>Mode</b><span>%s</span></div>"
+      "<div class=k style=\"grid-column:1/-1\"><b>Power source</b><span id=pwr>%s</span></div>"
+      "<div class=k><b>Signal</b><span id=sig>%d dBm</span></div>"
+      "<div class=k><b>Cycles logged</b><span id=rec>%lu</span></div></div>"
+      "<a class=btn id=rawbtn href=\"#\">Raw status (JSON)</a>"
+      "<pre id=raw hidden></pre></fieldset>",
+      sub, liveRms, liveThreshold, laundry::stateName(self->state_),
+      isDryer() ? "Dryer" : "Washer", laundry::powerModeName(),
+      powerSource, (int)WiFi.RSSI(),
 #if DATALOG_ENABLED
       self->log_ ? (unsigned long)self->log_->writtenCount() : 0UL);
 #else
@@ -560,7 +606,12 @@ class NetServer {
           "warm-up completes.");
 
     put(
-      // SETTINGS, WITH A FORM RATHER THAN A CURL COMMAND.
+      "<fieldset><legend>Certificate</legend><code>%s</code>"
+      "<p class=h>Should match what you saw during setup, and should never change.</p>"
+      "</fieldset></section>",
+      self->cert_ ? self->cert_->fingerprint() : "?");
+
+    put(
       //
       // /api/save was added on 26 Sep and this page was not, which meant the
       // only way to rename a unit or switch it between washer and dryer was to
@@ -570,12 +621,8 @@ class NetServer {
       // says "Save and connect" and refuses to submit without a Wi-Fi network
       // chosen. Renaming a sensor there means re-entering the Wi-Fi password.
       //
-      // Only three fields are here on purpose. These are the ones an owner
-      // changes after the unit is on the wall; Wi-Fi, MQTT and ntfy belong to
-      // setup and stay in the portal, where a destructive edit is deliberate.
-      // The absent-means-leave-alone rule in settings_api.h is what makes a
-      // three-field POST safe -- a partial save used to wipe everything else.
-      "<fieldset><legend>Settings</legend>"
+      // Separate panels keep machine settings independent from delivery options.
+      "<section id=settings hidden><fieldset><legend>Machine</legend>"
       "<label for=n>Name</label>"
       "<input type=text id=n maxlength=20 value=\"%s\" autocomplete=off>"
       "<p class=h>Used in your alerts: \"%s is done\".</p>"
@@ -608,18 +655,21 @@ class NetServer {
       "<p class=h>Commercial polls less often while a machine runs, which is "
       "what makes a battery last on a busy site. It also switches per-load "
       "alerts off and keeps the \"needs attention\" ones.</p>"
+      "</fieldset><button id=sv2>Save settings</button>"
+      "<p class=h id=sm2>Takes effect on the next cycle. Nothing restarts.</p>"
+      "</section><section id=notif hidden>"
+      "<fieldset><legend>Tell me when</legend>"
       // Alert toggles. Previously set once during first-run setup and then
       // frozen for the life of the unit -- the nag reminder in particular is
       // the sort of thing someone wants off in week two, not in week one when
       // they have never seen it fire.
-      "<label>Tell me when</label>"
       "<label class=ck><input type=checkbox id=a1%s> a load finishes</label>"
       "<label class=ck><input type=checkbox id=a2%s> laundry is left sitting "
       "in the machine</label>"
       "<label class=ck><input type=checkbox id=a3%s> the machine may need "
       "attention</label>"
       "<p class=h>All three off silences the unit; it keeps detecting and "
-      "logging cycles either way.</p>"
+      "logging cycles either way.</p></fieldset>"
       // DELIVERY, EDITABLE HERE, reversing an earlier decision of mine.
       //
       // ntfy and MQTT were left portal-only on the grounds that they belong to
@@ -634,7 +684,8 @@ class NetServer {
       // The topic is shown in full. It is an address, not a password -- a field
       // you cannot read is a field you cannot act on -- and this page is already
       // behind digest auth over TLS.
-      "<label for=nt>Phone notifications (ntfy topic)</label>"
+      "<fieldset><legend>Phone notifications</legend>"
+      "<label for=nt>ntfy topic</label>"
       "<input type=text id=nt maxlength=40 value=\"%s\" autocomplete=off>"
       // Blank means "leave alone" here, as it does for every other field --
       // see settings_api.h. Saying "blank disables" would be a lie that costs
@@ -644,10 +695,8 @@ class NetServer {
       "<button id=tst>Send a test notification</button>"
       "<p class=h id=tm>Proves the whole path: this unit, your network, and the "
       "app on your phone. A topic nothing is listening to looks identical to a "
-      "working one from here.</p>"
-      "<details><legend></legend><summary style=\"font-size:12px;color:var(--m);"
-      "cursor:pointer;margin:10px 0 0\">Home Assistant / MQTT (optional)"
-      "</summary>"
+      "working one from here.</p></fieldset>"
+      "<fieldset><legend>Home Assistant / MQTT</legend>"
       "<label class=ck><input type=checkbox id=me%s> Enable MQTT</label>"
       "<p class=h>Off by default. Turn it on and enter a broker address to publish "
       "Home Assistant entities. Turning it off keeps the saved broker details.</p>"
@@ -663,10 +712,10 @@ class NetServer {
       // needs to read it back -- unlike the ntfy topic, which is useless unless
       // you can copy it into a phone.
       "<p class=h>Password is not shown. Leave blank to keep the stored one.</p>"
-      "</details>"
-      "<button id=sv>Save settings</button>"
-      "<p class=h id=sm>MQTT changes apply immediately; other settings take effect "
-      "on the next cycle. Nothing restarts.</p>",
+      "</fieldset>"
+      "<button id=sv1>Save</button>"
+      "<p class=h id=sm1>Notification changes take effect on the next cycle; "
+      "MQTT applies immediately. Nothing restarts.</p></section>",
       nmEsc, nmEsc, isDryer() ? " selected" : "", isDryer() ? "" : " selected",
       settings.dutyProfile == 1 ? "" : " selected",
       settings.dutyProfile == 1 ? " selected" : "",
@@ -676,23 +725,49 @@ class NetServer {
       ntEsc, settings.mqttEnabled ? " checked" : "", mhEsc,
       (unsigned)settings.mqttPort, muEsc);
     put(
-      "</fieldset>"
-      "<fieldset><legend>Cycle history</legend>"
+      "<section id=history hidden><fieldset><legend>Cycle history</legend>"
       "<a class=btn href=\"/api/log.csv\" download>Download CSV</a>"
       "<a class=btn href=\"/api/diag.txt\">Boot log</a>"
       "<p class=h>Every load this sensor has seen. Email it over if you want it looked at.</p>"
-      "</fieldset>"
+      "</fieldset></section>"
+      "<section id=upgrade hidden>"
       "<fieldset><legend>Firmware update</legend>"
       "<input type=file id=f accept=\".bin\">"
       "<button id=g>Install update</button><div class=bar><i id=b></i></div>"
       "<p class=h id=o>Settings are kept. An update that fails its signature check is "
-      "discarded and the sensor carries on unchanged.</p></fieldset>"
-      "<fieldset><legend>Certificate</legend><code>%s</code>"
-      "<p class=h>Should match what you saw during setup, and should never change.</p>",
-      self->cert_ ? self->cert_->fingerprint() : "?");
+      "discarded and the sensor carries on unchanged.</p></fieldset></section>"
+      );
     put(
-      "</fieldset></div><script>"
+      "</div><script>"
       "function E(i){return document.getElementById(i)}"
+      "var statusData=null;"
+      "document.querySelectorAll('[data-tab]').forEach(function(t){"
+      "t.onclick=function(){var id=this.getAttribute('data-tab');"
+      "document.querySelectorAll('[role=tab]').forEach(function(x){"
+      "x.setAttribute('aria-selected',x===t?'true':'false')});"
+      "['status','notif','settings','history','upgrade'].forEach(function(x){"
+      "E(x).hidden=x!==id})}});"
+      "function poll(){fetch('/api/status',{cache:'no-store'}).then(function(r){"
+      "if(!r.ok)throw new Error('status request failed');return r.json()})"
+      ".then(function(d){statusData=d;"
+      "E('rms').textContent=d.rms===null?'n/a':Number(d.rms).toFixed(3);"
+      "E('thr').textContent=Number(d.threshold).toFixed(3);"
+      "var p=d.rms!==null&&d.threshold>0?"
+      "Math.min(100,Number(d.rms)/(Number(d.threshold)*3)*100):0;"
+      "E('barfill').style.width=p.toFixed(0)+'%%';"
+      "var st=E('state');st.textContent=d.state||'unknown';"
+      "st.className='pill'+(d.state=='running'?' run':'');"
+      "E('quiet').textContent=d.state=='running'&&d.quiet_for>0?"
+      "'· still for '+d.quiet_for+'s':'';"
+      "E('pwr').textContent=d.power_source||'Unknown';"
+      "E('sig').textContent=d.rssi+' dBm';E('rec').textContent=d.records;"
+      "}).catch(function(){E('state').textContent='Unavailable';"
+      "E('quiet').textContent='Could not refresh live status'})}"
+      "poll();setInterval(poll,3000);"
+      "E('rawbtn').onclick=function(e){e.preventDefault();var r=E('raw');"
+      "r.hidden=!r.hidden;if(!r.hidden)r.textContent=statusData?"
+      "JSON.stringify(statusData,null,2):'Loading status…'};");
+    put(
       // The stored quiet window may not be one of the four offered -- the API
       // accepts anything from 60 to 1200 -- and select.value on a missing option
       // silently selects NOTHING, which would then save that blank as a change.
@@ -740,38 +815,26 @@ class NetServer {
       ".then(function(d){m.textContent=(d&&d.ok)?"
       "'Cleared. Rebooting - reload the page in ~10s.':'Reset failed.'})"
       ".catch(function(){m.textContent='Rebooting - reload the page in ~10s.'})};"
-      "E('sv').onclick=function(){var m=E('sm'),n=E('n').value.trim();"
-      "if(!n){m.textContent='Give it a name.';return}"
-      // 'none' rather than an empty alerts=, which the device would read as
-      // "not supplied, leave alone" -- see settings_api.h.
-      "var al=[];if(E('a1').checked)al.push('done');"
-      "if(E('a2').checked)al.push('remind');"
-      "if(E('a3').checked)al.push('health');"
-      "if(E('me').checked&&!E('mh').value.trim()){"
-      "m.textContent='Enter a broker address or turn MQTT off.';return}"
-      "this.disabled=true;m.textContent='Saving\\u2026';"
-      "var u='/api/save?name='+encodeURIComponent(n)+'&mtype='+E('t').value+"
-      "'&quiet='+q.value+'&duty='+E('d').value+"
-      "'&alerts='+(al.length?al.join(','):'none')+"
-      "'&ntfy='+encodeURIComponent(E('nt').value.trim())+"
-      "'&mqtt='+(E('me').checked?'1':'0')+"
-      "'&mhost='+encodeURIComponent(E('mh').value.trim())+"
-      "'&mport='+E('mp').value+"
-      "'&muser='+encodeURIComponent(E('mu').value.trim())+"
-      // Only sent when non-empty. applySettings() treats an absent key as
-      // "leave alone", which is what keeps a blank password field from wiping
-      // the stored one.
-      "(E('mw').value?'&mpass='+encodeURIComponent(E('mw').value):'');"
-      "var s=this;"
+      "function alerts(){var a=[];if(E('a1').checked)a.push('done');"
+      "if(E('a2').checked)a.push('remind');if(E('a3').checked)a.push('health');"
+      "return a.length?a.join(','):'none'}"
+      "function save(id,mid,query){E(id).onclick=function(){var m=E(mid),u=query(m);"
+      "if(!u)return;var s=this;s.disabled=true;m.textContent='Saving\\u2026';"
       "fetch(u,{method:'POST'}).then(function(r){return r.json()}).then("
-      "function(d){s.disabled=false;"
-      // Reload on success: the machine name is in the <title>, the status tile
-      // and the favicon, and the washer/dryer mark is a server-rendered SVG. A
-      // page that says "saved" while still showing the old name and the old icon
-      // is the sort of thing that gets reported as "it did not save".
-      "if(d.ok){m.textContent='Saved.';location.reload()}"
+      "function(d){s.disabled=false;if(d.ok){m.textContent='Saved.';location.reload()}"
       "else m.textContent='Not saved: '+(d.err||'unknown')})"
-      ".catch(function(){s.disabled=false;m.textContent='Could not reach the sensor.'})};"
+      ".catch(function(){s.disabled=false;m.textContent='Could not reach the sensor.'})}}"
+      "save('sv2','sm2',function(m){var n=E('n').value.trim();"
+      "if(!n){m.textContent='Give it a name.';return}"
+      "return '/api/save?name='+encodeURIComponent(n)+'&mtype='+E('t').value+"
+      "'&quiet='+q.value+'&duty='+E('d').value+'&alerts='+alerts()});"
+      "save('sv1','sm1',function(m){if(E('me').checked&&!E('mh').value.trim()){"
+      "m.textContent='Enter a broker address or turn MQTT off.';return}"
+      "return '/api/save?alerts='+alerts()+'&ntfy='+"
+      "encodeURIComponent(E('nt').value.trim())+'&mqtt='+(E('me').checked?'1':'0')+"
+      "'&mhost='+encodeURIComponent(E('mh').value.trim())+'&mport='+E('mp').value+"
+      "'&muser='+encodeURIComponent(E('mu').value.trim())+"
+      "(E('mw').value?'&mpass='+encodeURIComponent(E('mw').value):'')});"
       "var g=document.getElementById('g'),f=document.getElementById('f'),"
       "b=document.getElementById('b'),o=document.getElementById('o');"
       "g.onclick=function(){var x=f.files[0];if(!x){o.textContent='Choose a .bin file first.';return}"
@@ -925,7 +988,8 @@ class NetServer {
     // See status.h for why each field is in there.
     char body[1024];
     laundry::buildStatusJson(
-        body, sizeof(body), self->batteryPct_,
+        body, sizeof(body), self->batteryPct_, self->externalPower_,
+        self->gaugeOk_,
 #if DATALOG_ENABLED
         self->log_ ? (unsigned long)self->log_->writtenCount() : 0UL,
 #else
@@ -1105,6 +1169,8 @@ class NetServer {
 #endif
   Preferences* prefs_ = nullptr;
   int batteryPct_ = -1;
+  bool externalPower_ = false;
+  bool gaugeOk_ = false;
   uint32_t healthCycles_ = 0;
   uint32_t healthTarget_ = 0;
   bool     healthWarmed_ = false;

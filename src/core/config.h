@@ -148,7 +148,7 @@ extern uint8_t lis3dhAddr;
 // Battery mode reaches the SAME cycle-detection result as mains mode -- this is
 // verified in test/sim_detector.cpp, not assumed -- with up to 30 seconds more
 // latency on the "done" alert.
-#define POWER_MODE 1
+#define POWER_MODE 0
 
 // Charge-temperature WARNING.
 //

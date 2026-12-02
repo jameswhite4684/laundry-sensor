@@ -137,7 +137,30 @@ inline const char* otaRunningSlotName() {
 // rms/noiseFloor/state describe what the machine is producing RIGHT NOW. Pass
 // rms < 0 when the caller has no live reading (a battery unit between wakes),
 // and they are reported as null rather than as a convincing-looking zero.
+inline const char* powerModeName() {
+  return POWER_MODE == 0 ? "Mains (continuous)" : "Battery (deep-sleep)";
+}
+
+inline void formatPowerSource(char* out, size_t n, int batteryPct,
+                              bool externalPower, bool gaugeOk) {
+#if POWER_MODE == 0
+  (void)batteryPct;
+  (void)externalPower;
+  (void)gaugeOk;
+  snprintf(out, n, "Not monitored in mode 0");
+#else
+  if (!gaugeOk || batteryPct < 0) {
+    snprintf(out, n, "Gauge not reading");
+  } else if (externalPower) {
+    snprintf(out, n, "External / charging (%d%%)", batteryPct);
+  } else {
+    snprintf(out, n, "Battery %d%%", batteryPct);
+  }
+#endif
+}
+
 inline void buildStatusJson(char* out, size_t n, int batteryPct,
+                            bool externalPower, bool gaugeOk,
                             unsigned long records, const char* fingerprint,
                             float liveRms = -1.0f, const char* liveState = "",
                             unsigned liveQuiet = 0) {
@@ -179,10 +202,16 @@ inline void buildStatusJson(char* out, size_t n, int batteryPct,
     snprintf(rmsStr, sizeof(rmsStr), "%.4f", liveRms);
   }
 
+  char powerSource[40];
+  formatPowerSource(powerSource, sizeof(powerSource), batteryPct,
+                    externalPower, gaugeOk);
+
   snprintf(out, n,
            "{\"device\":\"%s\",\"name\":\"%s\",\"fw\":\"%s\","
            "\"preset\":\"%s\",\"threshold\":%.3f,\"quiet\":%u,"
-           "\"wire\":%s,\"battery\":%d,\"records\":%lu,"
+           "\"wire\":%s,\"battery\":%d,\"mode\":%d,"
+           "\"external\":%s,\"gauge_ok\":%s,\"power_source\":\"%s\","
+           "\"records\":%lu,"
            "\"rssi\":%d,\"bssid\":\"%s\",\"chan\":%d,"
            "\"uptime\":%lu,\"wakes\":%lu,\"reset\":\"%s\","
            "\"heap\":%lu,\"heapmin\":%lu,"
@@ -197,7 +226,9 @@ inline void buildStatusJson(char* out, size_t n, int batteryPct,
            // looked is worse than saying nothing -- it reads as a measurement
            // and is not one.
            wire,
-           batteryPct, records,
+           batteryPct, POWER_MODE,
+           externalPower ? "true" : "false",
+           gaugeOk ? "true" : "false", powerSource, records,
            (int)WiFi.RSSI(), WiFi.BSSIDstr().c_str(), (int)WiFi.channel(),
            (unsigned long)(millis() / 1000UL), wakes,
            resetReasonName(),
