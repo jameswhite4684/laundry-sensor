@@ -69,6 +69,7 @@ to.
 - A 27 Sep 2026 MQTT/ntfy incident showed `[alert] delivery: ntfy` with no discoverable topic. The topic is an address that users need to type, so it is intentionally exposed through the settings API, while credentials remain hidden.
 - Serial banner history: on 3 Oct 2026 retained dumps began with `=== Laundry Sensor 1.7.2 ===` despite banner suppression because `Serial.println` ran before the ring and capture decision were initialized. This could consume a significant fraction of the ring buffer.
 - On 27 Sep 2026, `mains/battery` nag timers both arrived at 21:25 after a dryer finished. `millis()` reset on each wake and made the elapsed nag interval look enormous. The virtual RTC clock is required for reminder state across wakes.
+- **Security page (1.20.2):** The LAN device UI has a dedicated Security tab for the device's self-signed HTTPS certificate fingerprint and first-visit trust guidance. The certificate lifecycle is unchanged: generated once, retained until factory reset; custom certificate installation and automatic renewal are not supported.
 
 ## Wi-Fi and NVS exhaustion
 

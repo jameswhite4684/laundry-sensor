@@ -399,7 +399,9 @@ def main():
                                  "XMLHttpRequest", "type=file",
                                  "data-tab=notif", "data-tab=settings",
                                  "id=status", "id=notif", "id=settings",
-                                 "id=history", "id=upgrade", "rawbtn",
+                                 "id=history", "id=security", "id=upgrade",
+                                 "data-tab=security", "SHA-256 fingerprint",
+                                 "automatic renewal are not supported", "rawbtn",
                                  "power_source", "setInterval(poll,3000)"))
 
     # The 401 body. Rendered when a customer dismisses the browser's sign-in
