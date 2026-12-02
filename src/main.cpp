@@ -192,6 +192,10 @@ static uint8_t lastHealthSeverity = 0;
 #if HEALTH_ENABLED
 static laundry::HealthMonitor* health = nullptr;
 static laundry::BurstCapture burstCapture(LIS3DH_ADDR);
+static float lastHealthMeanRms = 0.0f;
+static bool lastHealthSpectralValid = false;
+static float lastHealthCrest = 0.0f, lastHealthKurtosis = 0.0f;
+static float lastHealthHighBand = 0.0f, lastHealthCentroid = 0.0f;
 
 // Accumulated across the current cycle.
 static float cycleRmsSum = 0.0f;
@@ -722,8 +726,6 @@ static void healthPublishFindings(const laundry::HealthMonitor::Report& rep) {
 }
 
 static void healthOnCycleFinished(uint32_t durationSec) {
-  if (!health) return;
-
   laundry::CycleFeatures cf;
   cf.durationSec = durationSec;
   cf.spinPeakRms = cycleSpinPeak;
@@ -735,6 +737,15 @@ static void healthOnCycleFinished(uint32_t durationSec) {
     cf.highBandEnergy = burstHighBand;
     cf.spectralCentroid = burstCentroid;
   }
+
+  lastHealthMeanRms = cf.meanRms;
+  lastHealthSpectralValid = cf.spectralValid;
+  lastHealthCrest = cf.spectralValid ? cf.crestFactor : 0.0f;
+  lastHealthKurtosis = cf.spectralValid ? cf.kurtosis : 0.0f;
+  lastHealthHighBand = cf.spectralValid ? cf.highBandEnergy : 0.0f;
+  lastHealthCentroid = cf.spectralValid ? cf.spectralCentroid : 0.0f;
+
+  if (!health) return;
 
   const laundry::HealthMonitor::Report rep = health->addCycle(cf);
   healthPublishFindings(rep);
@@ -1665,6 +1676,22 @@ static int batteryPercent() {
 #endif
 }
 
+static bool externalPowerDetected() {
+#if POWER_MODE == 1
+  return laundry::rtc.onExternalPower;
+#else
+  return false;
+#endif
+}
+
+static bool batteryGaugeReady() {
+#if POWER_MODE == 1 && BATTERY_MONITOR
+  return fuelGaugeOk;
+#else
+  return false;
+#endif
+}
+
 #if OTA_ENABLED
 // Applies a queued update. Runs only while the radio is already up and after any
 // pending cycle notification has gone out, so an update can never delay or
@@ -2431,6 +2458,7 @@ void setup() {
   if (!laundry::settings.configured || wantPortal) {
     portal.setMaintenance(laundry::settings.configured);
     portal.setBatteryPct(batteryPercent());
+    portal.setPowerStatus(externalPowerDetected(), batteryGaugeReady());
     portal.setAttested(deviceAttested);
     runPortal();
     // runPortal() only returns if it timed out. Sleep and offer setup again
@@ -2735,14 +2763,9 @@ static void logCycle(uint32_t durationSec, float peakRms) {
 #endif
 
 #if HEALTH_ENABLED
-  r.meanRms = cycleRmsCount ? (cycleRmsSum / cycleRmsCount) : 0.0f;
-  if (haveBurstFeatures) {
-    r.crest = burstCrest;
-    r.kurtosis = burstKurtosis;
-    r.highBand = burstHighBand;
-    r.centroid = burstCentroid;
-    r.flags |= laundry::DL_FLAG_SPECTRAL_VALID;
-  }
+  laundry::applyHealthFeatures(r, lastHealthMeanRms, lastHealthSpectralValid,
+                               lastHealthCrest, lastHealthKurtosis,
+                               lastHealthHighBand, lastHealthCentroid);
 #endif
 
   if (!dataLog.append(r)) return;
@@ -2950,6 +2973,7 @@ void loop() {
   // the laundromat-with-outlets case and every USB unit.
   if (laundry::settings.configured && WiFi.status() == WL_CONNECTED) {
     netServer.setBatteryPct(batteryPercent());
+    netServer.setPowerStatus(externalPowerDetected(), batteryGaugeReady());
     netServer.setAttested(deviceAttested);
 #if HEALTH_ENABLED
     if (health)

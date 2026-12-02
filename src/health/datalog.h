@@ -117,6 +117,25 @@ struct __attribute__((packed)) CycleRecord {
 static_assert(sizeof(CycleRecord) == DATALOG_RECORD_SIZE,
               "CycleRecord must stay exactly 64 bytes or existing logs shear");
 
+inline void applyHealthFeatures(CycleRecord& record, float meanRms,
+                                bool spectralValid, float crest,
+                                float kurtosis, float highBand,
+                                float centroid) {
+  record.meanRms = meanRms;
+  record.crest = 0.0f;
+  record.kurtosis = 0.0f;
+  record.highBand = 0.0f;
+  record.centroid = 0.0f;
+  record.flags &= static_cast<uint8_t>(~DL_FLAG_SPECTRAL_VALID);
+  if (!spectralValid) return;
+
+  record.crest = crest;
+  record.kurtosis = kurtosis;
+  record.highBand = highBand;
+  record.centroid = centroid;
+  record.flags |= DL_FLAG_SPECTRAL_VALID;
+}
+
 // ---------------------------------------------------------------------------
 // Ring index arithmetic, kept free of any ESP dependency so it can be tested on
 // a PC. See test/test_datalog.cpp -- off-by-one errors here silently corrupt

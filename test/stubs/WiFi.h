@@ -2,7 +2,7 @@
 #include <Arduino.h>
 #include <IPAddress.h>
 typedef enum { WL_IDLE_STATUS = 0, WL_CONNECTED = 3, WL_CONNECT_FAILED = 4,
-               WL_DISCONNECTED = 6 } wl_status_t;
+               WL_DISCONNECTED = 6, WL_STOPPED = 254 } wl_status_t;
 #define WIFI_AUTH_OPEN 0
 #define WIFI_AUTH_WPA2_PSK 3
 #define WIFI_MODE_STA 1
@@ -22,6 +22,7 @@ class WiFiClass {
   wl_status_t status() { return WL_CONNECTED; }
   // Two-arg form used by the Wi-Fi recovery path: disconnect(wifioff, eraseap).
   void disconnect(bool = false, bool = false) {}
+  bool reconnect() { return true; }
   // Suppresses the Arduino core's duplicate NVS copy of the credentials. The
   // application stores its own, and the duplicate helped exhaust a 20 KB NVS
   // partition -- see "Wi-Fi and NVS exhaustion" in devnotes.md.

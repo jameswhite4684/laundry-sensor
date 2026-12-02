@@ -1,13 +1,18 @@
 #include <map>
 #include <string>
 #include <cstring>
+#include <math.h>
 
 #include <Arduino.h>
 #include <Preferences.h>
 #include "web/settings_api.h"
+#include "web/status.h"
 
 namespace laundry {
 Settings settings;
+#if POWER_MODE == 1
+RtcState rtc;
+#endif
 }
 
 static int checks = 0;
@@ -34,6 +39,36 @@ static laundry::SaveResult saveSettings(
 int main() {
   Preferences prefs;
   laundry::settingsDefaults(laundry::settings);
+  char power[40];
+#if POWER_MODE == 0
+  laundry::formatPowerSource(power, sizeof(power), -1, false, false);
+  check(strcmp(power, "Not monitored in mode 0") == 0,
+        "mode 0 does not claim an unmeasured power source");
+#else
+  laundry::formatPowerSource(power, sizeof(power), 72, false, true);
+  check(strcmp(power, "Battery 72%") == 0,
+        "battery reports the gauge percentage");
+  laundry::formatPowerSource(power, sizeof(power), 72, true, true);
+  check(strcmp(power, "External / charging (72%)") == 0,
+        "external power reports charging and the gauge percentage");
+  laundry::formatPowerSource(power, sizeof(power), -1, false, false);
+  check(strcmp(power, "Gauge not reading") == 0,
+        "a failed fuel gauge is not presented as a battery measurement");
+#endif
+  char status[1024];
+  laundry::buildStatusJson(status, sizeof(status), 72, false,
+                           POWER_MODE == 1, 5, "test-fingerprint",
+                           0.125f, "running", 15);
+#if POWER_MODE == 0
+  check(strstr(status, "\"power_source\":\"Not monitored in mode 0\"") != nullptr,
+        "status JSON reports power-source monitoring is unavailable in mode 0");
+#else
+  check(strstr(status, "\"power_source\":\"Battery 72%\"") != nullptr,
+        "status JSON reports the gauge percentage in mode 1");
+#endif
+  check(strstr(status, "\"fingerprint\":\"test-fingerprint\"}") != nullptr,
+        "status JSON fits its 1 KB buffer without truncation");
+
   check(!laundry::settings.mqttEnabled, "MQTT defaults to disabled");
   check(laundry::settings.mqttHost[0] == 0, "broker host defaults to blank");
 
