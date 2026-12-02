@@ -554,6 +554,7 @@ class NetServer {
       "<button type=button role=tab aria-selected=false data-tab=notif>Notifications</button>"
       "<button type=button role=tab aria-selected=false data-tab=settings>Settings</button>"
       "<button type=button role=tab aria-selected=false data-tab=history>History</button>"
+      "<button type=button role=tab aria-selected=false data-tab=security>Security</button>"
       "<button type=button role=tab aria-selected=false data-tab=upgrade>Upgrade</button>"
       "</div><section id=status>"
       "<fieldset><legend>Live</legend><div class=live>"
@@ -596,7 +597,7 @@ class NetServer {
       "<p class=h>%s</p>"
       "<button id=hr>Reset health baselines</button>"
       "<p class=h id=hrm>Wipes learned baselines and restarts warm-up; the unit reboots.</p>"
-      "</fieldset>",
+      "</fieldset></section>",
       self->healthWarmed_ ? "Established" : "Learning",
       (unsigned)self->healthCycles_, (unsigned)self->healthTarget_,
       cleared,
@@ -606,8 +607,15 @@ class NetServer {
           "warm-up completes.");
 
     put(
-      "<fieldset><legend>Certificate</legend><code>%s</code>"
-      "<p class=h>Should match what you saw during setup, and should never change.</p>"
+      "<section id=security hidden><fieldset><legend>HTTPS certificate</legend>"
+      "<p class=h>This device uses its own self-signed certificate for HTTPS. "
+      "On your first visit, compare the full SHA-256 fingerprint below with "
+      "the certificate shown by your browser before continuing.</p>"
+      "<code>%s</code>"
+      "<p class=h>It should stay the same between visits. If it changes "
+      "unexpectedly, do not accept the new certificate.</p>"
+      "<p class=h>A factory reset creates a new certificate. Custom certificate "
+      "installation and automatic renewal are not supported.</p>"
       "</fieldset></section>",
       self->cert_ ? self->cert_->fingerprint() : "?");
 
@@ -745,7 +753,7 @@ class NetServer {
       "t.onclick=function(){var id=this.getAttribute('data-tab');"
       "document.querySelectorAll('[role=tab]').forEach(function(x){"
       "x.setAttribute('aria-selected',x===t?'true':'false')});"
-      "['status','notif','settings','history','upgrade'].forEach(function(x){"
+      "['status','notif','settings','history','security','upgrade'].forEach(function(x){"
       "E(x).hidden=x!==id})}});"
       "function poll(){fetch('/api/status',{cache:'no-store'}).then(function(r){"
       "if(!r.ok)throw new Error('status request failed');return r.json()})"
