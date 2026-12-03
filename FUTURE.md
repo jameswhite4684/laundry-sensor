@@ -91,7 +91,7 @@ one is the classic way to spend six months on the wrong feature.
 | Idea | Where it came from | Trigger to revisit |
 |---|---|---|
 | **Temperature sensor** — tells a clogged vent from a failing element, the highest-value hardware addition available | `HEALTH.md` §7 | Before the custom PCB, or it costs a respin. 9 spare bytes already reserved in the log record |
-| **Raw waveform capture** for `fault_found` cycles — a real failure's 1024-sample burst is precious training data | `DATA.md` | First confirmed real fault at the pilot |
+| **Raw waveform capture** for `fault_found` cycles — a real failure's 1024-sample burst is precious training data | `DATA.md` | First confirmed real fault at the pilot. On-demand dump endpoint spec: `docs/burst-dump-spec.md` |
 | **Cycle-phase segmentation** — some faults only appear during drain or spin, roughly doubling the detectable list | `HEALTH.md` §7 | Once the basic features are validated |
 | **Thread / Matter transport** — the reason the C6 was chosen; ecosystems handle notifications and outlive you | `PARTS.md`, `BUSINESS.md` | **Moved up.** See below |
 | **Portal feedback buttons** — ground-truth labelling currently requires MQTT, which the target customer does not have | `DATA.md` | Before Phase 1. It is the only part of data collection that assumes a hub |
