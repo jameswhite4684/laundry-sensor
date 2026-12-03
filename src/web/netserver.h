@@ -121,6 +121,8 @@ inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
 #pragma pop_macro("HTTP_ANY")
 #include <esp_random.h>
 #include <mbedtls/ssl_ciphersuites.h>
+#include <atomic>
+#include <string.h>
 
 #include "core/config.h"
 // detector.h for State and stateName(): the live vibration readout in
@@ -136,6 +138,10 @@ inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
 #include "web/status.h"
 #include "core/settings.h"
 #include "security/webcert.h"
+#if POWER_MODE == 0
+#include "sensing/burst.h"
+#include "web/burst_dump.h"
+#endif
 #if DATALOG_ENABLED
 #include "health/datalog.h"
 #endif
@@ -157,6 +163,17 @@ inline void configureNetServerTls(httpd_ssl_config_t& conf) {
 }
 
 class NetServer {
+#if POWER_MODE == 0
+  enum class BurstDumpState : uint8_t {
+    Idle,
+    Starting,
+    Requested,
+    Capturing,
+    Ready,
+    Failed
+  };
+#endif
+
  public:
   void setCert(WebCert* c) { cert_ = c; }
 #if DATALOG_ENABLED
@@ -181,6 +198,33 @@ class NetServer {
   // Polled and cleared by loop(). Public for the same reason portal.h's
   // equivalent is: the send has to happen outside the request handler.
   volatile bool testRequested_ = false;
+
+#if POWER_MODE == 0
+  // The HTTP task requests capture; only loop() services it. The atomic state
+  // publishes the completed buffer and metadata to the queued response work.
+  void serviceBurstDump(BurstCapture& capture) {
+    BurstDumpState expected = BurstDumpState::Requested;
+    if (!burstDumpState_.compare_exchange_strong(
+            expected, BurstDumpState::Capturing, std::memory_order_acq_rel)) {
+      return;
+    }
+
+    burstDumpLiveRms_ = rms_;
+    burstDumpThreshold_ = thr_;
+    burstDumpLiveState_ = state_;
+    burstDumpCount_ =
+        capture.capture(burstDumpSamples_, BURST_DUMP_SAMPLE_COUNT);
+
+    burstDumpState_.store(
+        burstDumpCount_ == BURST_DUMP_SAMPLE_COUNT ? BurstDumpState::Ready
+                                                   : BurstDumpState::Failed,
+        std::memory_order_release);
+    if (httpd_queue_work(handle_, sendBurstCsvWork, this) != ESP_OK) {
+      Serial.println("[net] could not queue burst CSV response");
+      finishBurstDumpRequest();
+    }
+  }
+#endif
 
   // LIVE VIBRATION, mirrored from the sample loop exactly as portal.h does.
   // measurement that distinguishes "threshold too high" from "not coupling" from
@@ -226,9 +270,8 @@ class NetServer {
     conf.servercert_len = strlen(pem) + 1;
     conf.prvtkey_pem = (const uint8_t*)key;
     conf.prvtkey_len = strlen(key) + 1;
-    // Feature-enabled builds register up to 13 endpoints. Keep a little
-    // headroom; running at the limit makes the next route silently 404 -- see
-    // reg() below.
+    // Feature-enabled builds register up to 14 endpoints. /api/burst.csv is
+    // the final slot; running at the limit makes the next route silently 404.
     conf.httpd.max_uri_handlers = 14;
     conf.httpd.stack_size = 10240;  // TLS handshake needs the room
     conf.httpd.lru_purge_enable = true;
@@ -259,6 +302,9 @@ class NetServer {
 #endif
 #if OTA_ENABLED
     reg("/api/update", HTTP_POST, hUpdate);
+#endif
+#if POWER_MODE == 0
+    reg("/api/burst.csv", HTTP_GET, hBurstCsv);
 #endif
 
     Serial.printf("[net] https://%s/  (fingerprint %s)\n",
@@ -349,6 +395,98 @@ class NetServer {
     self->challenge(req);
     return false;
   }
+
+#if POWER_MODE == 0
+  static esp_err_t hBurstCsv(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    if (!self->reserveBurstDump()) {
+      httpd_resp_set_status(req, "503 Service Unavailable");
+      return httpd_resp_sendstr(req, "burst capture already pending");
+    }
+
+    httpd_req_t* asyncReq = nullptr;
+    if (httpd_req_async_handler_begin(req, &asyncReq) != ESP_OK) {
+      self->burstDumpState_.store(BurstDumpState::Idle,
+                                  std::memory_order_release);
+      return httpd_resp_send_500(req);
+    }
+    self->burstDumpRequest_ = asyncReq;
+    self->burstDumpState_.store(BurstDumpState::Requested,
+                                std::memory_order_release);
+    return ESP_OK;
+  }
+
+  static void sendBurstCsvWork(void* context) {
+    NetServer* self = (NetServer*)context;
+    httpd_req_t* req = self->burstDumpRequest_;
+    if (req) self->sendBurstCsvResponse(req);
+    self->finishBurstDumpRequest();
+  }
+
+  bool reserveBurstDump() {
+    BurstDumpState expected = BurstDumpState::Idle;
+    return burstDumpState_.compare_exchange_strong(
+        expected, BurstDumpState::Starting, std::memory_order_acq_rel);
+  }
+
+  void sendBurstCsvResponse(httpd_req_t* req) {
+    if (burstDumpState_.load(std::memory_order_acquire) ==
+        BurstDumpState::Failed) {
+      httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR,
+                          "incomplete burst capture");
+      return;
+    }
+
+    const BurstDumpCsvMetadata metadata = {
+        deviceId(), FIRMWARE_VERSION, stateName(burstDumpLiveState_),
+        burstDumpLiveRms_, burstDumpThreshold_, burstDumpCount_};
+    char header[192];
+    const int headerLength =
+        formatBurstDumpCsvHeader(header, sizeof(header), metadata);
+    if (headerLength < 0) {
+      httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR,
+                          "could not format burst header");
+      return;
+    }
+
+    char filename[64];
+    snprintf(filename, sizeof(filename),
+             "attachment; filename=\"burst-%s.csv\"", deviceId());
+    httpd_resp_set_type(req, "text/csv");
+    httpd_resp_set_hdr(req, "Content-Disposition", filename);
+    if (httpd_resp_send_chunk(req, header, headerLength) != ESP_OK) return;
+
+    char chunk[512];
+    size_t used = 0;
+    char line[64];
+    for (uint16_t i = 0; i < burstDumpCount_; ++i) {
+      const int lineLength =
+          formatBurstDumpCsvSample(line, sizeof(line), i, burstDumpSamples_[i]);
+      if (lineLength < 0) {
+        Serial.println("[net] could not format burst CSV sample");
+        return;
+      }
+      if (used + (size_t)lineLength > sizeof(chunk)) {
+        if (httpd_resp_send_chunk(req, chunk, used) != ESP_OK) return;
+        used = 0;
+      }
+      memcpy(chunk + used, line, (size_t)lineLength);
+      used += (size_t)lineLength;
+    }
+    if (used && httpd_resp_send_chunk(req, chunk, used) != ESP_OK) return;
+    httpd_resp_send_chunk(req, nullptr, 0);
+  }
+
+  void finishBurstDumpRequest() {
+    httpd_req_t* req = burstDumpRequest_;
+    if (req && httpd_req_async_handler_complete(req) != ESP_OK) {
+      Serial.println("[net] could not complete async burst request");
+    }
+    burstDumpRequest_ = nullptr;
+    burstDumpState_.store(BurstDumpState::Idle, std::memory_order_release);
+  }
+#endif
 
   // The sign-in dialog itself is browser chrome and cannot be styled -- that is
   // deliberate on the browsers' part, so a page cannot forge a credential
@@ -1324,6 +1462,15 @@ class NetServer {
 
   httpd_handle_t handle_ = nullptr;
   WebCert* cert_ = nullptr;
+#if POWER_MODE == 0
+  std::atomic<BurstDumpState> burstDumpState_{BurstDumpState::Idle};
+  httpd_req_t* burstDumpRequest_ = nullptr;
+  float burstDumpSamples_[BURST_DUMP_SAMPLE_COUNT] = {};
+  uint16_t burstDumpCount_ = 0;
+  float burstDumpLiveRms_ = 0.0f;
+  float burstDumpThreshold_ = 0.0f;
+  laundry::State burstDumpLiveState_ = laundry::State::Idle;
+#endif
 #if DATALOG_ENABLED
   DataLog* log_ = nullptr;
 #endif

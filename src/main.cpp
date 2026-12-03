@@ -34,13 +34,15 @@
 #include "update/ota.h"
 #endif
 #include "security/provision.h"
+#if HEALTH_ENABLED || (NETSERVER_ENABLED && POWER_MODE == 0)
+#include "sensing/burst.h"
+#endif
 #if DATALOG_ENABLED
 #include "health/datalog.h"
 #endif
 #include <Preferences.h>
 
 #if HEALTH_ENABLED
-#include "sensing/burst.h"
 #include "health/health.h"
 #include "sensing/spectrum.h"
 #if HEALTH_PERSIST
@@ -189,9 +191,12 @@ static const uint32_t SAMPLE_INTERVAL_US = 20000;  // 50 Hz
 // compiled out, which is exactly what "no finding" should mean in the export.
 static uint8_t lastHealthSeverity = 0;
 
+#if HEALTH_ENABLED || (NETSERVER_ENABLED && POWER_MODE == 0)
+static laundry::BurstCapture burstCapture(LIS3DH_ADDR);
+#endif
+
 #if HEALTH_ENABLED
 static laundry::HealthMonitor* health = nullptr;
-static laundry::BurstCapture burstCapture(LIS3DH_ADDR);
 static float lastHealthMeanRms = 0.0f;
 static bool lastHealthSpectralValid = false;
 static float lastHealthCrest = 0.0f, lastHealthKurtosis = 0.0f;
@@ -2212,7 +2217,7 @@ void setup() {
                     "possible, LAN server still reachable");
 #endif
   }
-#if HEALTH_ENABLED
+#if HEALTH_ENABLED || (NETSERVER_ENABLED && POWER_MODE == 0)
   burstCapture.setAddr(lis3dhAddr);
 #endif
   if (!accelMissing) {
@@ -2982,6 +2987,7 @@ void loop() {
                                   prefs.getUInt("hlth_clr", 0));
 #endif
     netServer.tick(true, millis());
+    netServer.serviceBurstDump(burstCapture);
 
     // Test notification, requested from the LAN settings form. Sent from here
     // rather than from the handler -- see NetServer::hTest().

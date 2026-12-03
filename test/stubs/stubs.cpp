@@ -59,6 +59,13 @@ esp_err_t httpd_ssl_stop(httpd_handle_t) { return ESP_OK; }
 esp_err_t httpd_start(httpd_handle_t*, const httpd_config_t*) { return ESP_OK; }
 esp_err_t httpd_stop(httpd_handle_t) { return ESP_OK; }
 esp_err_t httpd_register_uri_handler(httpd_handle_t, const httpd_uri_t*) { return ESP_OK; }
+esp_err_t httpd_queue_work(httpd_handle_t, httpd_work_fn_t, void*) { return ESP_OK; }
+esp_err_t httpd_req_async_handler_begin(httpd_req_t* r, httpd_req_t** out) {
+  if (!r || !out) return ESP_FAIL;
+  *out = r;
+  return ESP_OK;
+}
+esp_err_t httpd_req_async_handler_complete(httpd_req_t*) { return ESP_OK; }
 esp_err_t httpd_resp_send(httpd_req_t*, const char*, ssize_t) { return ESP_OK; }
 esp_err_t httpd_resp_send_chunk(httpd_req_t*, const char*, ssize_t) { return ESP_OK; }
 esp_err_t httpd_resp_sendstr(httpd_req_t*, const char*) { return ESP_OK; }

@@ -22,6 +22,7 @@ typedef struct {
   esp_err_t (*handler)(httpd_req_t* r);
   void* user_ctx;
 } httpd_uri_t;
+typedef void (*httpd_work_fn_t)(void* arg);
 typedef struct {
   uint16_t max_uri_handlers;
   uint16_t max_open_sockets;
@@ -64,6 +65,9 @@ esp_err_t httpd_ssl_stop(httpd_handle_t h);
 esp_err_t httpd_start(httpd_handle_t* h, const httpd_config_t* c);
 esp_err_t httpd_stop(httpd_handle_t h);
 esp_err_t httpd_register_uri_handler(httpd_handle_t h, const httpd_uri_t* u);
+esp_err_t httpd_queue_work(httpd_handle_t h, httpd_work_fn_t work, void* arg);
+esp_err_t httpd_req_async_handler_begin(httpd_req_t* r, httpd_req_t** out);
+esp_err_t httpd_req_async_handler_complete(httpd_req_t* r);
 esp_err_t httpd_resp_send(httpd_req_t* r, const char* buf, ssize_t len);
 esp_err_t httpd_resp_send_chunk(httpd_req_t* r, const char* buf, ssize_t len);
 esp_err_t httpd_resp_sendstr(httpd_req_t* r, const char* str);
