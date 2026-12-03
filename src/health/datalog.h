@@ -34,11 +34,13 @@
 #pragma once
 
 #include <stdint.h>
+#include <stddef.h>
 #include <string.h>
 
 namespace laundry {
 
-static const uint32_t DATALOG_MAGIC = 0x4C4F4701;  // "LOG" + version 1
+static const uint32_t DATALOG_MAGIC_V1 = 0x4C4F4701;  // "LOG" + version 1
+static const uint32_t DATALOG_MAGIC = 0x4C4F4702;     // "LOG" + version 2
 static const uint32_t DATALOG_RECORD_SIZE = 64;
 static const uint32_t DATALOG_SECTOR_SIZE = 4096;
 static const uint32_t DATALOG_RECORDS_PER_SECTOR =
@@ -47,7 +49,7 @@ static const uint32_t DATALOG_RECORDS_PER_SECTOR =
 // Feedback bits. The whole point of collecting this is to be able to say "the
 // detector was wrong here", and that judgement can only come from a human.
 // Without labels you have a pile of numbers and no way to validate anything.
-enum : uint8_t {
+enum : uint16_t {
   DL_FLAG_SPECTRAL_VALID = 1 << 0,
   DL_FLAG_FALSE_ALARM    = 1 << 1,  // customer said this alert was wrong
   DL_FLAG_MISSED         = 1 << 2,  // customer said a load was never reported
@@ -56,10 +58,10 @@ enum : uint8_t {
   DL_FLAG_RF_VALID       = 1 << 5,  // rssi/chan/bssid were captured
   DL_FLAG_TEMP_VALID     = 1 << 6,  // tempDelta is against a real reference
   DL_FLAG_THERMAL_ALARM  = 1 << 7,
+  DL_FLAG_AMBIENT_VALID  = 1 << 8,  // SHT40 temperature and humidity passed CRC
 };
 
-// Exactly 64 bytes. Asserted below, because a silent size change would shear the
-// whole ring buffer against previously written records.
+// In-memory record. The on-flash v2 representation below remains 64 bytes.
 struct __attribute__((packed)) CycleRecord {
   uint32_t magic;
   uint32_t seq;          // monotonic per device, never reset
@@ -77,7 +79,7 @@ struct __attribute__((packed)) CycleRecord {
   uint8_t machineType;
   uint8_t dutyProfile;
   uint8_t battPct;       // 255 = unknown
-  uint8_t flags;
+  uint16_t flags;
   uint8_t healthSeverity;  // 0 none, 1 advisory, 2 warning
 
   // Signal AT THE LAST ASSOCIATION, not during this cycle.
@@ -112,10 +114,173 @@ struct __attribute__((packed)) CycleRecord {
   // int8 also happens to be all the room left, which is fitting: a relative
   // sensor has no business claiming more precision than this.
   int8_t tempDelta;
+
+  // SHT40 absolute readings. Values are centi-degrees C and centi-percent RH;
+  // both are valid only when DL_FLAG_AMBIENT_VALID is set.
+  int16_t ambientTempCentiC;
+  uint16_t humidityCentiPct;
 };
 
-static_assert(sizeof(CycleRecord) == DATALOG_RECORD_SIZE,
-              "CycleRecord must stay exactly 64 bytes or existing logs shear");
+// Original on-flash version, retained so mixed v1/v2 rings remain readable.
+struct __attribute__((packed)) CycleRecordV1 {
+  uint32_t magic;
+  uint32_t seq;
+  uint32_t epoch;
+  uint32_t uptimeSec;
+  uint32_t durationSec;
+  float peakRms;
+  float meanRms;
+  float crest;
+  float kurtosis;
+  float highBand;
+  float centroid;
+  float threshold;
+  uint16_t quietSec;
+  uint8_t machineType;
+  uint8_t dutyProfile;
+  uint8_t battPct;
+  uint8_t flags;
+  uint8_t healthSeverity;
+  int8_t rssi;
+  uint8_t chan;
+  uint8_t bssid[6];
+  int8_t tempDelta;
+};
+
+// v2 keeps the 64-byte slot and sector geometry. Duration is stored in
+// 24 bits (cycles are bounded far below 194 days), and machine/duty values each
+// occupy a nibble; the current settings domains fit these losslessly.
+struct __attribute__((packed)) CycleRecordV2Storage {
+  uint8_t marker;
+  uint32_t seq;
+  uint32_t epoch;
+  uint32_t uptimeSec;
+  uint8_t durationSec[3];
+  float peakRms;
+  float meanRms;
+  float crest;
+  float kurtosis;
+  float highBand;
+  float centroid;
+  float threshold;
+  uint16_t quietSec;
+  uint8_t machineDuty;
+  uint8_t battPct;
+  uint16_t flags;
+  uint8_t healthSeverity;
+  int8_t rssi;
+  uint8_t chan;
+  uint8_t bssid[6];
+  int8_t tempDelta;
+  int16_t ambientTempCentiC;
+  uint16_t humidityCentiPct;
+};
+
+static_assert(sizeof(CycleRecordV1) == DATALOG_RECORD_SIZE,
+              "v1 records must match their original 64-byte stride");
+static_assert(sizeof(CycleRecordV2Storage) == DATALOG_RECORD_SIZE,
+              "v2 records must preserve the 64-byte flash stride");
+
+inline bool encodeCycleRecordV2(const CycleRecord& record,
+                               CycleRecordV2Storage& stored) {
+  if (record.machineType > 15 || record.dutyProfile > 15) return false;
+  memset(&stored, 0, sizeof(stored));
+  stored.marker = static_cast<uint8_t>(DATALOG_MAGIC);
+  stored.seq = record.seq;
+  stored.epoch = record.epoch;
+  stored.uptimeSec = record.uptimeSec;
+  const uint32_t duration =
+      record.durationSec > 0xFFFFFFu ? 0xFFFFFFu : record.durationSec;
+  stored.durationSec[0] = static_cast<uint8_t>(duration);
+  stored.durationSec[1] = static_cast<uint8_t>(duration >> 8);
+  stored.durationSec[2] = static_cast<uint8_t>(duration >> 16);
+  stored.peakRms = record.peakRms;
+  stored.meanRms = record.meanRms;
+  stored.crest = record.crest;
+  stored.kurtosis = record.kurtosis;
+  stored.highBand = record.highBand;
+  stored.centroid = record.centroid;
+  stored.threshold = record.threshold;
+  stored.quietSec = record.quietSec;
+  stored.machineDuty = static_cast<uint8_t>(
+      (record.machineType << 4) | record.dutyProfile);
+  stored.battPct = record.battPct;
+  stored.flags = record.flags;
+  stored.healthSeverity = record.healthSeverity;
+  stored.rssi = record.rssi;
+  stored.chan = record.chan;
+  memcpy(stored.bssid, record.bssid, sizeof(stored.bssid));
+  stored.tempDelta = record.tempDelta;
+  stored.ambientTempCentiC = record.ambientTempCentiC;
+  stored.humidityCentiPct = record.humidityCentiPct;
+  return true;
+}
+
+inline bool decodeCycleRecord(const uint8_t bytes[DATALOG_RECORD_SIZE],
+                              CycleRecord& record) {
+  uint32_t magic = 0;
+  memcpy(&magic, bytes, sizeof(magic));
+  if (magic == DATALOG_MAGIC_V1) {
+    CycleRecordV1 old = {};
+    memcpy(&old, bytes, sizeof(old));
+    memset(&record, 0, sizeof(record));
+    record.magic = DATALOG_MAGIC;
+    record.seq = old.seq;
+    record.epoch = old.epoch;
+    record.uptimeSec = old.uptimeSec;
+    record.durationSec = old.durationSec;
+    record.peakRms = old.peakRms;
+    record.meanRms = old.meanRms;
+    record.crest = old.crest;
+    record.kurtosis = old.kurtosis;
+    record.highBand = old.highBand;
+    record.centroid = old.centroid;
+    record.threshold = old.threshold;
+    record.quietSec = old.quietSec;
+    record.machineType = old.machineType;
+    record.dutyProfile = old.dutyProfile;
+    record.battPct = old.battPct;
+    record.flags = old.flags;
+    record.healthSeverity = old.healthSeverity;
+    record.rssi = old.rssi;
+    record.chan = old.chan;
+    memcpy(record.bssid, old.bssid, sizeof(record.bssid));
+    record.tempDelta = old.tempDelta;
+    return true;
+  }
+
+  if (bytes[0] != static_cast<uint8_t>(DATALOG_MAGIC)) return false;
+  CycleRecordV2Storage stored = {};
+  memcpy(&stored, bytes, sizeof(stored));
+  memset(&record, 0, sizeof(record));
+  record.magic = DATALOG_MAGIC;
+  record.seq = stored.seq;
+  record.epoch = stored.epoch;
+  record.uptimeSec = stored.uptimeSec;
+  record.durationSec = uint32_t(stored.durationSec[0]) |
+                       (uint32_t(stored.durationSec[1]) << 8) |
+                       (uint32_t(stored.durationSec[2]) << 16);
+  record.peakRms = stored.peakRms;
+  record.meanRms = stored.meanRms;
+  record.crest = stored.crest;
+  record.kurtosis = stored.kurtosis;
+  record.highBand = stored.highBand;
+  record.centroid = stored.centroid;
+  record.threshold = stored.threshold;
+  record.quietSec = stored.quietSec;
+  record.machineType = stored.machineDuty >> 4;
+  record.dutyProfile = stored.machineDuty & 0x0F;
+  record.battPct = stored.battPct;
+  record.flags = stored.flags;
+  record.healthSeverity = stored.healthSeverity;
+  record.rssi = stored.rssi;
+  record.chan = stored.chan;
+  memcpy(record.bssid, stored.bssid, sizeof(record.bssid));
+  record.tempDelta = stored.tempDelta;
+  record.ambientTempCentiC = stored.ambientTempCentiC;
+  record.humidityCentiPct = stored.humidityCentiPct;
+  return true;
+}
 
 inline void applyHealthFeatures(CycleRecord& record, float meanRms,
                                 bool spectralValid, float crest,
@@ -126,7 +291,7 @@ inline void applyHealthFeatures(CycleRecord& record, float meanRms,
   record.kurtosis = 0.0f;
   record.highBand = 0.0f;
   record.centroid = 0.0f;
-  record.flags &= static_cast<uint8_t>(~DL_FLAG_SPECTRAL_VALID);
+  record.flags &= static_cast<uint16_t>(~DL_FLAG_SPECTRAL_VALID);
   if (!spectralValid) return;
 
   record.crest = crest;
@@ -218,6 +383,11 @@ class DataLog {
     if (!ready()) return false;
     r.magic = DATALOG_MAGIC;
     r.seq = written_;
+    CycleRecordV2Storage stored;
+    if (!encodeCycleRecordV2(r, stored)) {
+      Serial.println("[log] record contains an unsupported machine or duty value");
+      return false;
+    }
 
     const uint32_t idx = written_;
     if (geo_->startsNewSector(idx)) {
@@ -228,8 +398,8 @@ class DataLog {
         return false;
       }
     }
-    if (esp_partition_write(part_, geo_->offsetFor(idx), &r,
-                            sizeof(r)) != ESP_OK) {
+    if (esp_partition_write(part_, geo_->offsetFor(idx), &stored,
+                            sizeof(stored)) != ESP_OK) {
       Serial.println("[log] write failed");
       return false;
     }
@@ -240,11 +410,12 @@ class DataLog {
 
   bool read(uint32_t index, CycleRecord& out) const {
     if (!ready()) return false;
-    if (esp_partition_read(part_, geo_->offsetFor(index), &out,
-                           sizeof(out)) != ESP_OK) {
+    uint8_t bytes[DATALOG_RECORD_SIZE];
+    if (esp_partition_read(part_, geo_->offsetFor(index), bytes,
+                           sizeof(bytes)) != ESP_OK) {
       return false;
     }
-    return out.magic == DATALOG_MAGIC;
+    return decodeCycleRecord(bytes, out);
   }
 
   // Re-read the most recent record, set feedback bits, and write it back.
@@ -253,14 +424,16 @@ class DataLog {
   // can only ever be ADDED here. That is fine: feedback flags are set, never
   // cleared, and this way marking a record does not risk the 63 records sharing
   // its sector.
-  bool markLatest(uint8_t flagsToSet) {
+  bool markLatest(uint16_t flagsToSet) {
     if (!ready() || written_ == 0) return false;
     const uint32_t idx = written_ - 1;
     CycleRecord r;
     if (!read(idx, r)) return false;
     r.flags |= flagsToSet;
-    return esp_partition_write(part_, geo_->offsetFor(idx), &r,
-                               sizeof(r)) == ESP_OK;
+    CycleRecordV2Storage stored;
+    if (!encodeCycleRecordV2(r, stored)) return false;
+    return esp_partition_write(part_, geo_->offsetFor(idx), &stored,
+                               sizeof(stored)) == ESP_OK;
   }
 
   uint32_t oldestIndex() const {
@@ -278,7 +451,8 @@ class DataLog {
     return "seq,epoch,uptime_s,duration_s,peak_rms,mean_rms,crest,kurtosis,"
            "high_band,centroid,threshold,quiet_s,machine,duty,batt_pct,"
            "severity,spectral_valid,false_alarm,missed,confirmed,fault_found,"
-           "rssi_dbm,chan,bssid,temp_delta_counts,thermal_alarm\n";
+           "rssi_dbm,chan,bssid,temp_delta_counts,thermal_alarm,ambient_valid,"
+           "ambient_temp_c,humidity_pct\n";
   }
 
   // One CSV line. Returns characters written.
@@ -300,11 +474,19 @@ class DataLog {
     } else {
       tmp[0] = 0;
     }
+    char ambient[32];
+    if (r.flags & DL_FLAG_AMBIENT_VALID) {
+      snprintf(ambient, sizeof(ambient), "%.2f,%.2f",
+               r.ambientTempCentiC / 100.0,
+               r.humidityCentiPct / 100.0);
+    } else {
+      snprintf(ambient, sizeof(ambient), ",");
+    }
 
     return snprintf(
         buf, len,
         "%u,%u,%u,%u,%.4f,%.4f,%.3f,%.3f,%.4f,%.1f,%.4f,%u,%u,%u,%d,%u,"
-        "%d,%d,%d,%d,%d,%s,%s,%d\n",
+        "%d,%d,%d,%d,%d,%s,%s,%d,%d,%s\n",
         (unsigned)r.seq, (unsigned)r.epoch, (unsigned)r.uptimeSec,
         (unsigned)r.durationSec, r.peakRms, r.meanRms, r.crest, r.kurtosis,
         r.highBand, r.centroid, r.threshold, (unsigned)r.quietSec,
@@ -315,7 +497,8 @@ class DataLog {
         (r.flags & DL_FLAG_MISSED) ? 1 : 0,
         (r.flags & DL_FLAG_CONFIRMED) ? 1 : 0,
         (r.flags & DL_FLAG_FAULT_FOUND) ? 1 : 0, rf, tmp,
-        (r.flags & DL_FLAG_THERMAL_ALARM) ? 1 : 0);
+        (r.flags & DL_FLAG_THERMAL_ALARM) ? 1 : 0,
+        (r.flags & DL_FLAG_AMBIENT_VALID) ? 1 : 0, ambient);
   }
 
  private:

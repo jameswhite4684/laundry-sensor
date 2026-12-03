@@ -94,6 +94,7 @@ to.
 - On 27 Sep 2026, `DL_FLAG_RF_VALID` and `DL_FLAG_TEMP_VALID` were carved out of reserved record space. Before those flags existed, old records had zero in the fields and could appear to contain valid RSSI or temperature data when the values were absent.
 - `DL_FLAG_THERMAL_ALARM` spent the final flag in the record byte on 28 Sep 2026. It was not needed for behavior but is reclaimable for a future flag if the data is no longer considered important.
 - The last 9 bytes of `CycleRecord` were spent on 27 Sep 2026. Adding fields without moving to a new `DATALOG_MAGIC` and a compatibility reader would shear the ring buffer against records already written.
+- **SHT40 cycle readings (1.23.0):** The SHT40 is measured with CRC-8 validation; mode 0 samples while Running, while mode 1 takes one measurement per wake and carries sums/counts in RTC memory until cycle close. New records use a compact v2 encoding in the same 64-byte flash slot and `DATALOG_MAGIC` v2; the reader still decodes v1 records and leaves their ambient fields invalid. `/api/status` and `log.csv` expose absolute surface temperature and humidity only when `DL_FLAG_AMBIENT_VALID` is set. The LIS3DH relative `tempDelta` remains unchanged. This health feature does not change the separate charge-temperature alarm.
 
 ## Diagnostics and notification incidents
 

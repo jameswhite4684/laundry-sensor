@@ -236,6 +236,12 @@ class NetServer {
     state_ = state;
     quiet_ = quietSec;
   }
+  void updateAmbient(int16_t tempCentiC, uint16_t humidityCentiPct,
+                     bool valid) {
+    ambientTempCentiC_ = tempCentiC;
+    humidityCentiPct_ = humidityCentiPct;
+    ambientValid_ = valid;
+  }
   void setAttested(bool ok) { attested_ = ok; }
 
   bool running() const { return handle_ != nullptr; }
@@ -1295,7 +1301,8 @@ class NetServer {
 #endif
         self->cert_ ? self->cert_->fingerprint() : "",
         self->rms_, laundry::stateName(self->state_),
-        (unsigned)self->quiet_);
+        (unsigned)self->quiet_, self->ambientValid_,
+        self->ambientTempCentiC_, self->humidityCentiPct_);
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, body);
   }
@@ -1488,6 +1495,9 @@ class NetServer {
   float rms_ = -1.0f, thr_ = 0.0f;
   laundry::State state_ = laundry::State::Idle;
   uint32_t quiet_ = 0;
+  int16_t ambientTempCentiC_ = 0;
+  uint16_t humidityCentiPct_ = 0;
+  bool ambientValid_ = false;
   bool attested_ = true;
   bool windowOpen_ = false;
   uint32_t windowOpenedMs_ = 0;

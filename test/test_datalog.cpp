@@ -16,7 +16,9 @@ void ok(bool c, const std::string& what) {
 
 int main() {
   printf("\nRecord layout\n");
-  ok(sizeof(CycleRecord) == 64, "CycleRecord is exactly 64 bytes");
+  ok(sizeof(CycleRecordV1) == 64, "legacy records retain their 64-byte layout");
+  ok(sizeof(CycleRecordV2Storage) == 64,
+     "new records retain the 64-byte flash slot");
   ok(DATALOG_RECORDS_PER_SECTOR == 64, "64 records per 4KB sector");
 
   // The real partition from partitions_ota.csv: 0x50000 = 327680 bytes.

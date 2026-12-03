@@ -62,8 +62,11 @@ enum class Feature : uint8_t {
   Kurtosis,            // impulsiveness. Rises with localised defects
   HighBandEnergy,      // energy above the drum's own rotation harmonics
   SpectralCentroid,    // "brightness". Shifts up as metal starts knocking
+  AmbientTemperature,  // machine surface temperature from the SHT40, °C
   Count
 };
+
+static const int HEALTH_V1_FEATURE_COUNT = 7;
 
 inline const char* featureName(Feature f) {
   switch (f) {
@@ -74,6 +77,7 @@ inline const char* featureName(Feature f) {
     case Feature::Kurtosis:         return "kurtosis";
     case Feature::HighBandEnergy:   return "high_band_energy";
     case Feature::SpectralCentroid: return "spectral_centroid";
+    case Feature::AmbientTemperature: return "ambient_temperature";
     default:                        return "unknown";
   }
 }
@@ -129,6 +133,8 @@ struct CycleFeatures {
   float highBandEnergy = 0.0f;
   float spectralCentroid = 0.0f;
   bool spectralValid = false;  // false if no high-rate burst was captured
+  float ambientTempC = 0.0f;
+  bool ambientTempValid = false;
 };
 
 struct HealthConfig {
@@ -177,6 +183,7 @@ struct HealthConfig {
       0.500f,  // Kurtosis         dimensionless, sits near 0
       0.005f,  // HighBandEnergy   fraction of total
       2.000f,  // SpectralCentroid Hz
+      1.000f,  // AmbientTemperature °C
   };
 };
 
@@ -308,6 +315,11 @@ class HealthMonitor {
     FeatureTracker trackers[static_cast<int>(Feature::Count)];
     Severity reported[static_cast<int>(Feature::Count)];
   };
+  struct PersistedV1 {
+    uint32_t cycles;
+    FeatureTracker trackers[HEALTH_V1_FEATURE_COUNT];
+    Severity reported[HEALTH_V1_FEATURE_COUNT];
+  };
   Persisted save() const {
     Persisted p;
     p.cycles = cycles_;
@@ -320,6 +332,13 @@ class HealthMonitor {
   void restore(const Persisted& p) {
     cycles_ = p.cycles;
     for (int i = 0; i < static_cast<int>(Feature::Count); ++i) {
+      trackers_[i] = p.trackers[i];
+      reported_[i] = p.reported[i];
+    }
+  }
+  void restore(const PersistedV1& p) {
+    cycles_ = p.cycles;
+    for (int i = 0; i < HEALTH_V1_FEATURE_COUNT; ++i) {
       trackers_[i] = p.trackers[i];
       reported_[i] = p.reported[i];
     }
@@ -369,6 +388,9 @@ class HealthMonitor {
       ingest(Feature::Kurtosis, f.kurtosis);
       ingest(Feature::HighBandEnergy, f.highBandEnergy);
       ingest(Feature::SpectralCentroid, f.spectralCentroid);
+    }
+    if (f.ambientTempValid) {
+      ingest(Feature::AmbientTemperature, f.ambientTempC);
     }
 
     rep.cyclesObserved = cycles_;
@@ -461,6 +483,13 @@ class HealthMonitor {
             "The mix of frequencies has shifted, which usually accompanies wear "
             "somewhere in the drive train.";
         out.action = "Worth a look at the drive train.";
+        break;
+      case Feature::AmbientTemperature:
+        out.headline = "Machine temperature has shifted";
+        out.likelyCause =
+            "A sustained temperature change can follow a seasonal room change "
+            "or a change in how the machine is used.";
+        out.action = "Check the machine and its surroundings.";
         break;
       default:
         out.headline = "Unusual behaviour";

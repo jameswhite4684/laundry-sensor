@@ -21,6 +21,7 @@
 #include "core/config.h"
 #include "sensing/detector.h"
 #include "sensing/i2cbus.h"
+#include "sensing/sht40.h"
 #include "core/diag.h"
 #include "sensing/thermal.h"
 #include "core/hourly_history.h"
@@ -153,6 +154,9 @@ static PubSubClient mqtt(netClient);
 static laundry::Detector* detector = nullptr;
 static Preferences prefs;
 static laundry::Portal portal(prefs, detector);
+static laundry::Sht40 sht40;
+static laundry::Sht40Reading ambientReading = {};
+static bool ambientReadingValid = false;
 #if NETSERVER_ENABLED
 static laundry::WebCert webCert;
 static laundry::NetServer netServer;
@@ -216,6 +220,97 @@ static bool haveBurstFeatures = false;
 static float burstCrest = 0.0f, burstKurtosis = 0.0f;
 static float burstHighBand = 0.0f, burstCentroid = 0.0f;
 static const int MAX_BURSTS_PER_CYCLE = 3;
+#endif
+
+struct CycleAmbientReading {
+  bool valid;
+  int16_t tempCentiC;
+  uint16_t humidityCentiPct;
+};
+
+#if POWER_MODE == 0
+static int32_t cycleAmbientTempCentiSum = 0;
+static int32_t cycleHumidityCentiSum = 0;
+static uint32_t cycleAmbientSampleCount = 0;
+static uint32_t lastAmbientSampleMs = 0;
+static bool ambientAttemptedThisCycle = false;
+#endif
+
+static void setAmbientReading(bool valid,
+                              const laundry::Sht40Reading& reading) {
+  ambientReadingValid = valid;
+  if (valid) ambientReading = reading;
+  portal.updateAmbient(ambientReading.tempCentiC,
+                       ambientReading.humidityCentiPct, valid);
+#if NETSERVER_ENABLED
+  netServer.updateAmbient(ambientReading.tempCentiC,
+                          ambientReading.humidityCentiPct, valid);
+#endif
+}
+
+static void resetCycleAmbient() {
+#if POWER_MODE == 1
+  laundry::rtc.ambientTempCentiSum = 0;
+  laundry::rtc.humidityCentiSum = 0;
+  laundry::rtc.ambientSampleCount = 0;
+#else
+  cycleAmbientTempCentiSum = 0;
+  cycleHumidityCentiSum = 0;
+  cycleAmbientSampleCount = 0;
+  ambientAttemptedThisCycle = false;
+#endif
+}
+
+static void addCycleAmbientReading() {
+  if (!ambientReadingValid) return;
+#if POWER_MODE == 1
+  laundry::rtc.ambientTempCentiSum += ambientReading.tempCentiC;
+  laundry::rtc.humidityCentiSum += ambientReading.humidityCentiPct;
+  ++laundry::rtc.ambientSampleCount;
+#else
+  cycleAmbientTempCentiSum += ambientReading.tempCentiC;
+  cycleHumidityCentiSum += ambientReading.humidityCentiPct;
+  ++cycleAmbientSampleCount;
+#endif
+}
+
+static CycleAmbientReading averageCycleAmbient() {
+  CycleAmbientReading average = {false, 0, 0};
+#if POWER_MODE == 1
+  const uint32_t count = laundry::rtc.ambientSampleCount;
+  if (count == 0) return average;
+  average.tempCentiC = static_cast<int16_t>(
+      laundry::rtc.ambientTempCentiSum / static_cast<int32_t>(count));
+  average.humidityCentiPct = static_cast<uint16_t>(
+      laundry::rtc.humidityCentiSum / static_cast<int32_t>(count));
+#else
+  const uint32_t count = cycleAmbientSampleCount;
+  if (count == 0) return average;
+  average.tempCentiC = static_cast<int16_t>(
+      cycleAmbientTempCentiSum / static_cast<int32_t>(count));
+  average.humidityCentiPct = static_cast<uint16_t>(
+      cycleHumidityCentiSum / static_cast<int32_t>(count));
+#endif
+  average.valid = true;
+  return average;
+}
+
+#if POWER_MODE == 0
+static void serviceAmbientWhileRunning(laundry::State state) {
+  if (state != laundry::State::Running) return;
+  const uint32_t now = millis();
+  if (ambientAttemptedThisCycle && now - lastAmbientSampleMs < 30000UL)
+    return;
+  lastAmbientSampleMs = now;
+  ambientAttemptedThisCycle = true;
+  if (sht40.read()) {
+    setAmbientReading(true, sht40.reading());
+    addCycleAmbientReading();
+  } else {
+    setAmbientReading(false, ambientReading);
+    laundry::dlogln("[sht40] measurement failed while running");
+  }
+}
 #endif
 
 // Forward declarations (some helpers are used before their definitions).
@@ -602,11 +697,24 @@ static void healthSave() {
 
 static void healthLoad() {
   if (!health) return;
-  laundry::HealthMonitor::Persisted p;
-  const size_t got = prefs.getBytes("health", &p, sizeof(p));
-  if (got == sizeof(p)) {
+  const size_t storedSize = prefs.getBytesLength("health");
+  if (storedSize == sizeof(laundry::HealthMonitor::Persisted)) {
+    laundry::HealthMonitor::Persisted p;
+    if (prefs.getBytes("health", &p, sizeof(p)) != sizeof(p)) {
+      laundry::dlogln("[health] stored baseline read failed");
+      return;
+    }
     health->restore(p);
     laundry::dlogf("[health] restored baselines, %u cycles learned\n",
+                  (unsigned)health->cyclesObserved());
+  } else if (storedSize == sizeof(laundry::HealthMonitor::PersistedV1)) {
+    laundry::HealthMonitor::PersistedV1 old;
+    if (prefs.getBytes("health", &old, sizeof(old)) != sizeof(old)) {
+      laundry::dlogln("[health] legacy baseline read failed");
+      return;
+    }
+    health->restore(old);
+    laundry::dlogf("[health] migrated v1 baselines, %u cycles learned\n",
                   (unsigned)health->cyclesObserved());
   } else {
     laundry::dlogln("[health] no stored baselines, starting warm-up");
@@ -730,11 +838,14 @@ static void healthPublishFindings(const laundry::HealthMonitor::Report& rep) {
   }
 }
 
-static void healthOnCycleFinished(uint32_t durationSec) {
+static void healthOnCycleFinished(uint32_t durationSec,
+                                  const CycleAmbientReading& ambient) {
   laundry::CycleFeatures cf;
   cf.durationSec = durationSec;
   cf.spinPeakRms = cycleSpinPeak;
   cf.meanRms = cycleRmsCount ? (cycleRmsSum / cycleRmsCount) : 0.0f;
+  cf.ambientTempC = ambient.tempCentiC / 100.0f;
+  cf.ambientTempValid = ambient.valid;
   cf.spectralValid = haveBurstFeatures;
   if (haveBurstFeatures) {
     cf.crestFactor = burstCrest;
@@ -992,6 +1103,13 @@ static void batteryWake() {
   // start, where there is no previous wake to measure against.
   laundry::accountForWake();
 
+  if (sht40.begin()) {
+    setAmbientReading(true, sht40.reading());
+  } else {
+    setAmbientReading(false, ambientReading);
+    laundry::dlogln("[sht40] no CRC-valid measurement this wake");
+  }
+
   ++laundry::rtc.wakeCount;
 
   laundry::dlogf("[power] wake #%u (%s)\n", (unsigned)laundry::rtc.wakeCount,
@@ -1215,6 +1333,9 @@ static void batteryWake() {
 
   const laundry::Update u =
       detector->processWindow(rms, laundry::rtc.virtualMs, windowSec);
+
+  if (u.event == laundry::Event::CycleStarted) resetCycleAmbient();
+  if (u.state == laundry::State::Running) addCycleAmbientReading();
 
   // HOURLY SUMMARY, so an idle day is not a blank.
   //
@@ -2293,6 +2414,19 @@ void setup() {
         (int)thermalHi);
   }
 
+#if POWER_MODE == 0
+  if (sht40.begin()) {
+    setAmbientReading(true, sht40.reading());
+    laundry::dlogf("[sht40] ready: %.2f C, %.2f %%RH\n",
+                   ambientReading.tempCentiC / 100.0,
+                   ambientReading.humidityCentiPct / 100.0);
+  } else {
+    setAmbientReading(false, ambientReading);
+    laundry::dlogln("[sht40] no CRC-valid measurement at startup");
+  }
+  lastAmbientSampleMs = millis();
+#endif
+
 #if POWER_MODE == 1 && BATTERY_MONITOR
   // BROUGHT UP HERE WITH THE OTHER I2C DEVICE, AND THAT POSITION MATTERS.
   //
@@ -2707,6 +2841,7 @@ void setup() {
 static void logCycle(uint32_t durationSec, float peakRms) {
   laundry::CycleRecord r;
   memset(&r, 0, sizeof(r));
+  const CycleAmbientReading ambient = averageCycleAmbient();
 
   time_t now = 0;
   time(&now);
@@ -2728,6 +2863,11 @@ static void logCycle(uint32_t durationSec, float peakRms) {
   // Set by healthOnCycleFinished(), which runs before this. 0 when health
   // monitoring is compiled out, which is what "no finding" should mean.
   r.healthSeverity = lastHealthSeverity;
+  if (ambient.valid) {
+    r.ambientTempCentiC = ambient.tempCentiC;
+    r.humidityCentiPct = ambient.humidityCentiPct;
+    r.flags |= laundry::DL_FLAG_AMBIENT_VALID;
+  }
 
   // Signal and temperature. Both carry a validity flag rather than a sentinel
   // value, because 0 dBm and a 0-count delta are both legal readings -- see the
@@ -2860,12 +3000,13 @@ static void onCycleFinished(uint32_t durationSec, float peakRms) {
   // Swap these two and every exported row reports the PREVIOUS cycle's finding --
   // an off-by-one that nothing would flag, in data whose whole purpose is
   // correlating findings with the cycles that caused them.
-  healthOnCycleFinished(durationSec);
+  healthOnCycleFinished(durationSec, averageCycleAmbient());
 #endif
 
 #if DATALOG_ENABLED
   logCycle(durationSec, peakRms);
 #endif
+  resetCycleAmbient();
 }
 
 // Only reachable when loop() runs. In POWER_MODE 1 setup() ends in deep sleep
@@ -3027,6 +3168,9 @@ void loop() {
     updateLed(u.state);
     return;
   }
+
+  if (u.event == laundry::Event::CycleStarted) resetCycleAmbient();
+  serviceAmbientWhileRunning(u.state);
 
 #if CALIBRATION_MODE
   Serial.printf("%lu,%.4f,%.4f,%.4f,%s\n", (unsigned long)millis(), u.rms,
