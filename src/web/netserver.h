@@ -109,7 +109,16 @@ inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
 
 #include <Arduino.h>
 #include <WiFi.h>
+// Arduino's WebServer (portal.h) and ESP-IDF's esp_http_server.h both define
+// HTTP_ANY, with different values. IDF's header only mentions it in comments,
+// so hide Arduino's definition for the include and restore it afterwards:
+// silences the redefinition warning and keeps HTTP_ANY meaning the Arduino
+// value for every WebServer route in the rest of the translation unit.
+#pragma push_macro("HTTP_ANY")
+#undef HTTP_ANY
 #include <esp_https_server.h>
+#undef HTTP_ANY
+#pragma pop_macro("HTTP_ANY")
 #include <esp_random.h>
 #include <mbedtls/ssl_ciphersuites.h>
 #include <atomic>
