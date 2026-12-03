@@ -140,6 +140,13 @@ There is nothing to edit before flashing. Wi-Fi, notifications and machine type 
 all set by the customer through the setup portal -- `config.h` holds defaults, not
 configuration. See `SETUP.md`.
 
+Before publishing a firmware image, bump `FIRMWARE_VERSION` in
+`src/core/config.h`. Use `MAJOR.MINOR.PATCH`: patch for fixes, minor for new
+backward-compatible capabilities, and major for changes that break compatibility
+or require a migration. Never reuse a version for a different firmware image;
+the OTA downgrade guard compares this value. See `DEVNOTES.md` for the release
+versioning rules.
+
 On a factory-fresh unit you should see:
 
 ```

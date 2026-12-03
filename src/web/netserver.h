@@ -630,7 +630,7 @@ class NetServer {
       "<p class=h>It should stay the same between visits. If it changes "
       "unexpectedly, do not accept the new certificate.</p>"
       "<p class=h>A factory reset creates a new certificate. Custom certificate "
-      "replacement is optional; automatic renewal is not supported.</p>"
+      "installation is optional; automatic renewal is not supported.</p>"
       "<fieldset><legend>Company certificate (optional)</legend>"
       "<p class=h>Enter the DNS name used in your browser, download the CSR, "
       "and have your CA sign it. The private key is generated and kept on this "
