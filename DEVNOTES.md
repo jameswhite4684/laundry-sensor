@@ -24,6 +24,17 @@ Documentation-only changes do not need a firmware version bump. For this
 certificate and TLS release, the version is `1.21.0`: certificate installation is
 optional and existing device data is preserved.
 
+## On-demand raw waveform dump (1.22.0)
+
+The authenticated LAN-only `GET /api/burst.csv` route captures one 1024-sample
+LIS3DH magnitude burst on demand. The handler queues the request; the main loop
+performs the blocking FIFO capture into a dedicated buffer, serialized with the
+live health burst, and the handler streams the result as CSV with device,
+firmware, detector state, live RMS, threshold, and sample count metadata. It is
+available only in `POWER_MODE == 0`, uses the final configured HTTP handler slot,
+and does not persist data or alter the live health/detection path. See
+`docs/burst-dump-spec.md` for the response format and failure behavior.
+
 ## Recurring fault: a device that answers before it can measure
 
 Four separate "dead part" diagnoses on this project turned out to be the same
