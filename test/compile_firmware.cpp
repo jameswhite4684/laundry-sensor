@@ -106,6 +106,16 @@ void touch_portal() {
 }  // namespace
 
 int main() {
+  httpd_ssl_config_t tlsConfig = HTTPD_SSL_CONFIG_DEFAULT();
+  laundry::configureNetServerTls(tlsConfig);
+  if (tlsConfig.tls_version != ESP_TLS_VER_TLS_1_3 ||
+      !tlsConfig.ciphersuites_list ||
+      tlsConfig.ciphersuites_list[0] != MBEDTLS_TLS1_3_AES_128_GCM_SHA256 ||
+      tlsConfig.ciphersuites_list[1] != MBEDTLS_TLS1_3_AES_256_GCM_SHA384 ||
+      tlsConfig.ciphersuites_list[2] != 0) {
+    return 1;
+  }
+
   touch_netserver();
   touch_font();
   touch_portal();

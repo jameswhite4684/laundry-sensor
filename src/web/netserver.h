@@ -111,6 +111,7 @@ inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
 #include <WiFi.h>
 #include <esp_https_server.h>
 #include <esp_random.h>
+#include <mbedtls/ssl_ciphersuites.h>
 
 #include "core/config.h"
 // detector.h for State and stateName(): the live vibration readout in
@@ -134,6 +135,17 @@ inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
 #endif
 
 namespace laundry {
+
+static const int NETSERVER_TLS13_CIPHERSUITES[] = {
+    MBEDTLS_TLS1_3_AES_128_GCM_SHA256,
+    MBEDTLS_TLS1_3_AES_256_GCM_SHA384,
+    0,
+};
+
+inline void configureNetServerTls(httpd_ssl_config_t& conf) {
+  conf.tls_version = ESP_TLS_VER_TLS_1_3;
+  conf.ciphersuites_list = NETSERVER_TLS13_CIPHERSUITES;
+}
 
 class NetServer {
  public:
@@ -198,16 +210,17 @@ class NetServer {
     snprintf(realm_, sizeof(realm_), "drumwise %s", deviceId());
 
     httpd_ssl_config_t conf = HTTPD_SSL_CONFIG_DEFAULT();
+    configureNetServerTls(conf);
     const char* pem = cert_->certPem();
     const char* key = cert_->keyPem();
     conf.servercert = (const uint8_t*)pem;
     conf.servercert_len = strlen(pem) + 1;
     conf.prvtkey_pem = (const uint8_t*)key;
     conf.prvtkey_len = strlen(key) + 1;
-    // 7 endpoints are registered with every feature flag on. Headroom is cheap
-    // (a few bytes per slot) and running exactly at the limit means the next
-    // endpoint added silently 404s -- see reg() below.
-    conf.httpd.max_uri_handlers = 12;
+    // Feature-enabled builds register up to 13 endpoints. Keep a little
+    // headroom; running at the limit makes the next route silently 404 -- see
+    // reg() below.
+    conf.httpd.max_uri_handlers = 14;
     conf.httpd.stack_size = 10240;  // TLS handshake needs the room
     conf.httpd.lru_purge_enable = true;
 
@@ -223,6 +236,8 @@ class NetServer {
     reg("/f.woff", HTTP_GET, hFont);
     reg("/favicon.ico", HTTP_GET, hFavicon);
     reg("/api/status", HTTP_GET, hStatus);
+    reg("/api/csr", HTTP_GET, hCsr);
+    reg("/api/cert", HTTP_POST, hCertificate);
     // Settings WRITES over the LAN. Same writer as the portal; see settings_api.h.
     reg("/api/save", HTTP_POST, hSave);
     reg("/api/diag.txt", HTTP_GET, hDiag);
@@ -615,7 +630,26 @@ class NetServer {
       "<p class=h>It should stay the same between visits. If it changes "
       "unexpectedly, do not accept the new certificate.</p>"
       "<p class=h>A factory reset creates a new certificate. Custom certificate "
-      "installation and automatic renewal are not supported.</p>"
+      "replacement is optional; automatic renewal is not supported.</p>"
+      "<fieldset><legend>Company certificate (optional)</legend>"
+      "<p class=h>Enter the DNS name used in your browser, download the CSR, "
+      "and have your CA sign it. The private key is generated and kept on this "
+      "device. The name must appear in the signed certificate's DNS SAN.</p>"
+      "<label for=fqdn>Device DNS name (FQDN)</label>"
+      "<input type=text id=fqdn maxlength=253 placeholder=\"sensor.example.com\" "
+      "autocomplete=off>"
+      "<button id=cr>Create and download CSR</button>"
+      "<p class=h id=crm>Public CAs require a publicly verifiable domain; a "
+      "private CA can issue names for an internal network.</p>"
+      "</fieldset>"
+      "<fieldset><legend>Install CA-signed certificate</legend>"
+      "<p class=h>Upload a PEM file containing the leaf certificate first, "
+      "followed by any intermediate certificates. The current certificate stays "
+      "active unless the upload matches the pending CSR and saves successfully.</p>"
+      "<input type=file id=certfile accept=\".pem,.crt,.cer\">"
+      "<button id=ci>Install certificate</button>"
+      "<p class=h id=cim>The device restarts after a successful install.</p>"
+      "</fieldset>"
       "</fieldset></section>",
       self->cert_ ? self->cert_->fingerprint() : "?");
 
@@ -776,6 +810,26 @@ class NetServer {
       "r.hidden=!r.hidden;if(!r.hidden)r.textContent=statusData?"
       "JSON.stringify(statusData,null,2):'Loading status…'};");
     put(
+      "E('cr').onclick=function(){var h=E('fqdn').value.trim(),m=E('crm'),s=this;"
+      "if(!h){m.textContent='Enter the DNS name used to open this device.';return}"
+      "s.disabled=true;m.textContent='Generating CSR…';"
+      "fetch('/api/csr?fqdn='+encodeURIComponent(h)).then(function(r){"
+      "if(!r.ok)return r.text().then(function(t){throw Error(t||'CSR failed')});"
+      "return r.blob()}).then(function(b){var a=document.createElement('a'),"
+      "u=URL.createObjectURL(b);a.href=u;a.download='drumwise.csr';a.click();"
+      "setTimeout(function(){URL.revokeObjectURL(u)},1000);"
+      "m.textContent='CSR downloaded. The private key remains on the device.';"
+      "s.disabled=false}).catch(function(e){m.textContent='CSR failed: '+e.message;"
+      "s.disabled=false})};"
+      "E('ci').onclick=function(){var f=E('certfile').files[0],m=E('cim'),s=this;"
+      "if(!f){m.textContent='Choose the CA-signed PEM chain first.';return}"
+      "s.disabled=true;m.textContent='Validating and installing…';"
+      "fetch('/api/cert',{method:'POST',body:f}).then(function(r){"
+      "return r.text().then(function(t){if(!r.ok)throw Error(t||'install failed');"
+      "return t})}).then(function(t){m.textContent=t})"
+      ".catch(function(e){m.textContent='Connection closed during install. If the "
+      "device restarted, reload in 10 seconds; otherwise: '+e.message})};");
+    put(
       // The stored quiet window may not be one of the four offered -- the API
       // accepts anything from 60 to 1200 -- and select.value on a missing option
       // silently selects NOTHING, which would then save that blank as a change.
@@ -928,6 +982,95 @@ class NetServer {
 
   // portal_page.h uses 2 = dryer, 1 = washer.
   static bool isDryer() { return settings.machineType == 2; }
+
+  static esp_err_t hCsr(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    if (!self->cert_) return httpd_resp_send_500(req);
+
+    char query[320] = {0};
+    char hostname[254] = {0};
+    const size_t queryLength = httpd_req_get_url_query_len(req);
+    if (queryLength == 0 || queryLength >= sizeof(query) ||
+        httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
+        httpd_query_key_value(query, "fqdn", hostname, sizeof(hostname)) != ESP_OK) {
+      return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                                 "provide a DNS FQDN");
+    }
+
+    char* csr = (char*)malloc(WebCert::MAX_CSR_BYTES);
+    if (!csr) return httpd_resp_send_500(req);
+    const WebCert::CsrResult result =
+        self->cert_->createCsr(hostname, csr, WebCert::MAX_CSR_BYTES);
+    if (result != WebCert::CsrResult::Ok) {
+      free(csr);
+      if (result == WebCert::CsrResult::InvalidFqdn)
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                                   "invalid DNS FQDN");
+      if (result == WebCert::CsrResult::StorageError)
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR,
+                                   "could not store the private key");
+      return httpd_resp_send_500(req);
+    }
+
+    httpd_resp_set_type(req, "application/pkcs10");
+    httpd_resp_set_hdr(req, "Content-Disposition",
+                       "attachment; filename=\"drumwise.csr\"");
+    const esp_err_t sent =
+        httpd_resp_send(req, csr, HTTPD_RESP_USE_STRLEN);
+    free(csr);
+    return sent;
+  }
+
+  static esp_err_t hCertificate(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    if (!self->cert_) return httpd_resp_send_500(req);
+    if (req->content_len <= 0 ||
+        (size_t)req->content_len > WebCert::MAX_CERTIFICATE_CHAIN_BYTES) {
+      return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                                 "certificate chain is empty or too large");
+    }
+
+    char* pem = (char*)malloc((size_t)req->content_len + 1);
+    if (!pem) return httpd_resp_send_500(req);
+    int remaining = req->content_len;
+    size_t received = 0;
+    while (remaining > 0) {
+      const int capacity = remaining < 1024 ? remaining : 1024;
+      const int count = httpd_req_recv(req, pem + received, capacity);
+      if (count <= 0) {
+        free(pem);
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                                   "certificate upload was incomplete");
+      }
+      received += (size_t)count;
+      remaining -= count;
+    }
+    pem[received] = '\0';
+
+    const WebCert::InstallResult result =
+        self->cert_->installCertificate(pem, received);
+    free(pem);
+    if (result == WebCert::InstallResult::NoPendingCsr) {
+      httpd_resp_set_status(req, "409 Conflict");
+      return httpd_resp_sendstr(req, "create a CSR on this device first");
+    }
+    if (result == WebCert::InstallResult::InvalidCertificate)
+      return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                                 "invalid PEM chain or DNS SAN mismatch");
+    if (result == WebCert::InstallResult::KeyMismatch)
+      return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                                 "certificate does not match the device key");
+    if (result == WebCert::InstallResult::StorageError)
+      return httpd_resp_send_500(req);
+
+    httpd_resp_set_type(req, "text/plain");
+    httpd_resp_sendstr(req, "Certificate installed; the sensor is restarting.");
+    delay(400);
+    ESP.restart();
+    return ESP_OK;
+  }
 
   // The boot banner, oldest first. text/plain deliberately -- this gets pasted
   // into a message to whoever can read it, and any markup would be in the way.

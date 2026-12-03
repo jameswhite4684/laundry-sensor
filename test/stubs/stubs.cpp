@@ -43,6 +43,8 @@
 #include <mbedtls/pk.h>
 #include <mbedtls/sha256.h>
 #include <mbedtls/x509_crt.h>
+#include <mbedtls/x509_csr.h>
+#include <psa/crypto.h>
 
 // ---- Arduino / ESP32 core globals ----------------------------------------
 HardwareSerial Serial;
@@ -163,6 +165,11 @@ int mbedtls_pk_write_key_pem(mbedtls_pk_context*, unsigned char* b, size_t n) {
   if (b && n) b[0] = '\0';
   return 0;
 }
+int mbedtls_pk_parse_key(mbedtls_pk_context*, const unsigned char*, size_t,
+                         const unsigned char*, size_t) { return 0; }
+int mbedtls_pk_check_pair(const mbedtls_pk_context*,
+                          const mbedtls_pk_context*) { return 0; }
+int mbedtls_pk_wrap_psa(mbedtls_pk_context*, uint32_t) { return 0; }
 int mbedtls_ecp_gen_key(mbedtls_ecp_group_id, void*,
                         int (*)(void*, unsigned char*, size_t), void*) { return 0; }
 static int g_ec = 0;
@@ -186,8 +193,7 @@ int mbedtls_x509write_crt_set_key_usage(mbedtls_x509write_cert*, unsigned int) {
 int mbedtls_x509write_crt_set_ns_cert_type(mbedtls_x509write_cert*, unsigned char) { return 0; }
 int mbedtls_x509write_crt_set_extension(mbedtls_x509write_cert*, const char*, size_t,
                                         int, const unsigned char*, size_t) { return 0; }
-int mbedtls_x509write_crt_pem(mbedtls_x509write_cert*, unsigned char* b, size_t n,
-                              int (*)(void*, unsigned char*, size_t), void*) {
+int mbedtls_x509write_crt_pem(mbedtls_x509write_cert*, unsigned char* b, size_t n) {
   if (b && n) b[0] = '\0';
   return 0;
 }
@@ -200,6 +206,47 @@ int mbedtls_mpi_fill_random(mbedtls_mpi*, size_t,
 void mbedtls_x509_crt_init(mbedtls_x509_crt*) {}
 void mbedtls_x509_crt_free(mbedtls_x509_crt*) {}
 int mbedtls_x509_crt_parse(mbedtls_x509_crt*, const unsigned char*, size_t) { return 0; }
+int mbedtls_x509_parse_subject_alt_name(
+    const mbedtls_x509_buf*, mbedtls_x509_subject_alternative_name*) { return 0; }
+void mbedtls_x509_free_subject_alt_name(
+    mbedtls_x509_subject_alternative_name*) {}
+void mbedtls_x509write_csr_init(mbedtls_x509write_csr*) {}
+void mbedtls_x509write_csr_free(mbedtls_x509write_csr*) {}
+void mbedtls_x509write_csr_set_key(mbedtls_x509write_csr*, mbedtls_pk_context*) {}
+void mbedtls_x509write_csr_set_md_alg(mbedtls_x509write_csr*, mbedtls_md_type_t) {}
+int mbedtls_x509write_csr_set_subject_name(mbedtls_x509write_csr*, const char*) {
+  return 0;
+}
+int mbedtls_x509write_csr_set_subject_alternative_name(
+    mbedtls_x509write_csr*, const mbedtls_x509_san_list*) { return 0; }
+int mbedtls_x509write_csr_pem(mbedtls_x509write_csr*, unsigned char* b, size_t n) {
+  if (b && n) b[0] = '\0';
+  return 0;
+}
+psa_status_t psa_crypto_init() { return PSA_SUCCESS; }
+psa_status_t psa_generate_key(const psa_key_attributes_t*, psa_key_id_t* key) {
+  if (key) *key = 1;
+  return key ? PSA_SUCCESS : -1;
+}
+psa_status_t psa_destroy_key(psa_key_id_t) { return PSA_SUCCESS; }
+psa_status_t psa_import_key(const psa_key_attributes_t*, const uint8_t*, size_t,
+                            psa_key_id_t* key) {
+  if (key) *key = 1;
+  return key ? PSA_SUCCESS : -1;
+}
+psa_status_t psa_mac_compute(psa_key_id_t, uint32_t, const uint8_t*, size_t,
+                             uint8_t* output, size_t outputSize,
+                             size_t* outputLength) {
+  if (!output || outputSize < 32 || !outputLength) return -1;
+  memset(output, 0, 32);
+  *outputLength = 32;
+  return PSA_SUCCESS;
+}
+psa_status_t psa_hash_compute(uint32_t, const uint8_t*, size_t, uint8_t*,
+                              size_t, size_t* length) {
+  if (length) *length = 32;
+  return PSA_SUCCESS;
+}
 
 // ---------------------------------------------------------------------------
 // ESP-IDF symbols used by main.cpp but absent on the host build.
