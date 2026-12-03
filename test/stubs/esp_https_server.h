@@ -32,6 +32,12 @@ typedef struct {
   int recv_wait_timeout;
   int send_wait_timeout;
 } httpd_config_t;
+typedef enum {
+  ESP_TLS_VER_ANY = 0,
+  ESP_TLS_VER_TLS_1_2 = 1,
+  ESP_TLS_VER_TLS_1_3 = 2,
+  ESP_TLS_VER_TLS_MAX
+} esp_tls_proto_ver_t;
 typedef struct {
   httpd_config_t httpd;
   const uint8_t* servercert;
@@ -39,6 +45,8 @@ typedef struct {
   const uint8_t* prvtkey_pem;
   size_t prvtkey_len;
   uint16_t port_secure;
+  esp_tls_proto_ver_t tls_version;
+  const int* ciphersuites_list;
 } httpd_ssl_config_t;
 #define HTTPD_SSL_CONFIG_DEFAULT() httpd_ssl_config_t{}
 #define HTTPD_DEFAULT_CONFIG() httpd_config_t{}

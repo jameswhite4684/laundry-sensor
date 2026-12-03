@@ -34,7 +34,7 @@ total=0
 NOT_SUITES="replay dump_logos dump_pages"
 
 # Firmware type-check. Built separately from the suites because it needs -DARDUINO
-# and the stub include path, and it has no assertions to count.
+# and the stub include path. It also runs a focused check of the HTTPS TLS policy.
 #
 # WHY IT EXISTS: netserver.h hides its implementation behind #ifdef ARDUINO and
 # portal.h includes <Arduino.h> unconditionally, so before this the ENTIRE HTTP
@@ -73,6 +73,14 @@ for spec in "main src/main.cpp test/stubs/arduino_main.cpp" \
     fail=$((fail + 1))
   fi
 done
+if "$BUILD/fw-compile_firmware.elf"; then
+  printf '  %-22s ok    TLS 1.3 policy\n' "firmware TLS policy"
+  pass=$((pass + 1))
+  total=$((total + 1))
+else
+  printf '  %-22s FAILED\n' "firmware TLS policy"
+  fail=$((fail + 1))
+fi
 
 printf '\n  C++ suites\n'
 for f in test/*.cpp; do

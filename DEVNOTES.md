@@ -2,6 +2,28 @@
 
 This file preserves revision context that was previously embedded in production source files. It is not runtime documentation and should not be used to change firmware behavior without checking the corresponding source invariants.
 
+## Firmware versioning
+
+`src/core/config.h` is the single source of truth for `FIRMWARE_VERSION`. Bump
+it for every firmware image that will be released or installed through OTA; do
+not reuse a version for a different image. The value is shown in diagnostics and
+the setup UI, and the OTA downgrade floor rejects firmware older than the highest
+version the device has run.
+
+Use `MAJOR.MINOR.PATCH`:
+
+- **Patch** (`1.21.0` to `1.21.1`): bug fixes or security hardening that do not
+  add a new capability or break supported compatibility.
+- **Minor** (`1.21.0` to `1.22.0`): new, backward-compatible capabilities; reset
+  the patch number to zero.
+- **Major** (`1.21.0` to `2.0.0`): changes that break supported client
+  compatibility, require a data/configuration migration, or otherwise require
+  users to change an established workflow; reset minor and patch to zero.
+
+Documentation-only changes do not need a firmware version bump. For this
+certificate and TLS release, the version is `1.21.0`: certificate installation is
+optional and existing device data is preserved.
+
 ## Recurring fault: a device that answers before it can measure
 
 Four separate "dead part" diagnoses on this project turned out to be the same
@@ -69,7 +91,8 @@ to.
 - A 27 Sep 2026 MQTT/ntfy incident showed `[alert] delivery: ntfy` with no discoverable topic. The topic is an address that users need to type, so it is intentionally exposed through the settings API, while credentials remain hidden.
 - Serial banner history: on 3 Oct 2026 retained dumps began with `=== Laundry Sensor 1.7.2 ===` despite banner suppression because `Serial.println` ran before the ring and capture decision were initialized. This could consume a significant fraction of the ring buffer.
 - On 27 Sep 2026, `mains/battery` nag timers both arrived at 21:25 after a dryer finished. `millis()` reset on each wake and made the elapsed nag interval look enormous. The virtual RTC clock is required for reminder state across wakes.
-- **Security page (1.20.2):** The LAN device UI has a dedicated Security tab for the device's self-signed HTTPS certificate fingerprint and first-visit trust guidance. The certificate lifecycle is unchanged: generated once, retained until factory reset; custom certificate installation and automatic renewal are not supported.
+- **Security page and CA certificates (1.21.0):** The Security tab continues to show the active certificate's SHA-256 fingerprint and first-visit trust guidance. The default remains a device-generated self-signed certificate. For company deployments, an operator can enter the DNS FQDN used in the browser and download a CSR; the device generates and retains the private key, and only the CSR leaves the device. The uploaded PEM must contain the leaf first, followed by any intermediate certificates, match the pending private key, and include the requested FQDN as a DNS Subject Alternative Name. The device stores the active certificate chain and key together, and keeps the existing certificate active if validation or storage fails. Installation reboots the device. The browser remains responsible for validating the CA trust chain; public CAs require a publicly verifiable domain, while a private CA can issue internal names. The uploaded chain is limited to 4096 bytes. Factory reset removes custom and pending certificate material. Automatic renewal is not supported.
+- **TLS policy (1.21.0):** The HTTPS server requires TLS 1.3 and permits only the TLS 1.3 AES-128-GCM-SHA256 and AES-256-GCM-SHA384 suites. TLS 1.2 remains available to outbound HTTPS clients; the server-only policy does not change those connections.
 
 ## Wi-Fi and NVS exhaustion
 

@@ -277,9 +277,9 @@ def netserver_index(macros):
     text = (SRC / "web" / "netserver.h").read_text()
     body = cpp_function_body(text, "static esp_err_t hIndex(httpd_req_t* req)")
     formats = cpp_call_first_args(body, "put")
-    if len(formats) != 9:
+    if len(formats) != 10:
         raise AssertionError(
-            f"hIndex streams {len(formats)} chunks, expected 9; update this guard")
+            f"hIndex streams {len(formats)} chunks, expected 10; update this guard")
 
     # Exercise bounded dynamic fields at their output-buffer limits. Numeric
     # values use their largest practical encodings; the page's actual total has
@@ -297,6 +297,7 @@ def netserver_index(macros):
          " selected", " selected", " selected", " selected",
          " checked", " checked", " checked",
          escaped_field, " checked", escaped_field, 65535, escaped_field],
+        [],
         [],
         [],
         [65535],
@@ -397,11 +398,13 @@ def main():
     check_streamed("netserver index", chunks, chunk_size,
                    must_contain=("/api/update", "/api/log.csv", "/logo.svg",
                                  "XMLHttpRequest", "type=file",
+                                 "/api/csr", "/api/cert", "private key is generated",
+                                 "DNS SAN", "Create and download CSR",
                                  "data-tab=notif", "data-tab=settings",
                                  "id=status", "id=notif", "id=settings",
                                  "id=history", "id=security", "id=upgrade",
                                  "data-tab=security", "SHA-256 fingerprint",
-                                 "automatic renewal are not supported", "rawbtn",
+                                 "automatic renewal is not supported", "rawbtn",
                                  "power_source", "setInterval(poll,3000)"))
 
     # The 401 body. Rendered when a customer dismisses the browser's sign-in

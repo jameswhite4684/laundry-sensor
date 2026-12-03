@@ -8,6 +8,10 @@ void mbedtls_pk_free(mbedtls_pk_context*);
 const void* mbedtls_pk_info_from_type(mbedtls_pk_type_t);
 int mbedtls_pk_setup(mbedtls_pk_context*, const void*);
 int mbedtls_pk_write_key_pem(mbedtls_pk_context*, unsigned char*, size_t);
+int mbedtls_pk_parse_key(mbedtls_pk_context*, const unsigned char*, size_t,
+                         const unsigned char*, size_t);
+int mbedtls_pk_check_pair(const mbedtls_pk_context*, const mbedtls_pk_context*);
+int mbedtls_pk_wrap_psa(mbedtls_pk_context*, uint32_t);
 int mbedtls_ecp_gen_key(mbedtls_ecp_group_id, void*,
                         int (*)(void*, unsigned char*, size_t), void*);
 void* mbedtls_pk_ec(const mbedtls_pk_context&);

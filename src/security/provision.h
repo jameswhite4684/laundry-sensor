@@ -55,6 +55,10 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <mbedtls/md.h>
+#include <mbedtls/version.h>
+#if MBEDTLS_VERSION_MAJOR >= 4
+#include <psa/crypto.h>
+#endif
 
 #include "core/config.h"
 #include "core/settings.h"
@@ -120,11 +124,36 @@ inline bool versionFloorOk(Preferences& prefs, const char* runningVersion) {
 
 // Compute the expected token for this device: first 8 bytes of
 // HMAC-SHA256(FACTORY_SECRET, mac) rendered as 16 hex characters.
-inline void expectedToken(char* out, size_t outLen) {
+inline bool expectedToken(char* out, size_t outLen) {
+  if (!out || outLen < 17) return false;
+  memset(out, 0, outLen);
   uint8_t mac[6] = {0};
   WiFi.macAddress(mac);
 
   uint8_t hmac[32] = {0};
+#if MBEDTLS_VERSION_MAJOR >= 4
+  if (psa_crypto_init() != PSA_SUCCESS) return false;
+  const size_t secretLength = strlen(FACTORY_SECRET);
+  psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
+  psa_set_key_type(&attributes, PSA_KEY_TYPE_HMAC);
+  psa_set_key_bits(&attributes, secretLength * 8);
+  psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_SIGN_MESSAGE);
+  psa_set_key_algorithm(&attributes, PSA_ALG_HMAC(PSA_ALG_SHA_256));
+  psa_key_id_t key = 0;
+  const psa_status_t imported =
+      psa_import_key(&attributes, (const uint8_t*)FACTORY_SECRET,
+                     secretLength, &key);
+  psa_reset_key_attributes(&attributes);
+  if (imported != PSA_SUCCESS) return false;
+  size_t hmacLength = 0;
+  const psa_status_t computed =
+      psa_mac_compute(key, PSA_ALG_HMAC(PSA_ALG_SHA_256), mac, sizeof(mac),
+                      hmac, sizeof(hmac), &hmacLength);
+  const psa_status_t destroyed = psa_destroy_key(key);
+  if (computed != PSA_SUCCESS || hmacLength != sizeof(hmac)) return false;
+  if (destroyed != PSA_SUCCESS)
+    Serial.println("[prov] warning: could not destroy temporary HMAC key");
+#else
   const mbedtls_md_info_t* info =
       mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
   mbedtls_md_context_t ctx;
@@ -136,10 +165,12 @@ inline void expectedToken(char* out, size_t outLen) {
     mbedtls_md_hmac_finish(&ctx, hmac);
   }
   mbedtls_md_free(&ctx);
+#endif
 
-  for (int i = 0; i < 8 && (size_t)(i * 2 + 2) < outLen; ++i) {
+  for (int i = 0; i < 8; ++i) {
     snprintf(out + i * 2, 3, "%02x", hmac[i]);
   }
+  return true;
 }
 
 // Constant-time compare, so the check cannot be probed a character at a time by
@@ -193,7 +224,10 @@ inline bool attest(Preferences& prefs) {
   const size_t got = prefs.getBytes("devtok", stored, sizeof(stored) - 1);
 
   char expect[17] = {0};
-  expectedToken(expect, sizeof(expect));
+  if (!expectedToken(expect, sizeof(expect))) {
+    Serial.println("[prov] HMAC calculation failed; refusing attestation");
+    return false;
+  }
 
   if (got < 16) {
     Serial.println("[prov] NO DEVICE TOKEN -- this unit is not attested.");
