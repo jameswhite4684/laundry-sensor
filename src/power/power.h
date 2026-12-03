@@ -67,7 +67,7 @@ namespace laundry {
 // resuming from whatever bit pattern happened to be in RAM.
 // ---------------------------------------------------------------------------
 // ANY future change to RtcState's layout must bump this too.
-static const uint32_t RTC_MAGIC = 0x4C4E4459;  // "LNDY"
+static const uint32_t RTC_MAGIC = 0x4C4E445A;  // "LNDZ", layout includes SHT40 cycle data
 
 struct RtcState {
   uint32_t magic;
@@ -110,6 +110,9 @@ struct RtcState {
   float cycleRmsSum;
   uint32_t cycleRmsCount;
   float cycleSpinPeak;
+  int32_t ambientTempCentiSum;
+  int32_t humidityCentiSum;
+  uint32_t ambientSampleCount;
   float bestBurstRms;
   uint8_t burstsThisCycle;
   bool haveBurstFeatures;

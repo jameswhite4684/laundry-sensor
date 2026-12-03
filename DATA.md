@@ -24,6 +24,7 @@ One 64-byte record per cycle, written to flash as the cycle finishes:
 | `threshold`, `quiet_s` | What the detector was *using*, so tuning changes show up |
 | `machine`, `duty`, `batt_pct` | Context for cross-machine comparison |
 | `severity` | What health monitoring said at the time |
+| `ambient_temp_c`, `humidity_pct` | SHT40 absolute readings; blank unless `ambient_valid` is set |
 | `false_alarm`, `missed`, `confirmed`, `fault_found` | **Ground truth** — see below |
 
 Stored in the 320 KB data partition as a **5120-record ring buffer**:
@@ -38,6 +39,14 @@ Stored in the 320 KB data partition as a **5120-record ring buffer**:
 Oldest records are overwritten first, so a device never stops logging and never
 needs servicing for space. A laundromat needs collecting roughly twice a year,
 which is the same visit as the battery swap.
+
+The v2 record format adds centi-degree Celsius and centi-percent RH readings
+from the SHT40, while preserving the original 64-byte flash slot and ring
+geometry. The reader accepts v1 and v2 records; historical v1 rows have
+`ambient_valid=0` and blank ambient values. The absolute SHT40 temperature is
+also included in `/api/status` and the health monitor when a CRC-valid
+measurement is available. The LIS3DH `temp_delta_counts` remains a separate,
+relative measurement.
 
 ---
 
@@ -173,7 +182,6 @@ every record maps to a unique offset across a full pass. Off-by-one errors here
 would silently corrupt months of collected data and be discovered far too late to
 recover it.
 
-The record struct carries a `static_assert` on its 64-byte size. That assert
-immediately caught a real mistake while this was being written: the fields summed
-to 60, not 64, which would have sheared every log written by an earlier firmware
-against every log written by a later one.
+The v1 and v2 on-flash storage structures each carry a `static_assert` on their
+64-byte size. The in-memory record can grow independently; only the explicit
+storage encoders control the flash layout.

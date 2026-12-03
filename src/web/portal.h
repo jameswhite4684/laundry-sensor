@@ -58,6 +58,12 @@ class Portal {
     state_ = state;
     quiet_ = quietSec;
   }
+  void updateAmbient(int16_t tempCentiC, uint16_t humidityCentiPct,
+                     bool valid) {
+    ambientTempCentiC_ = tempCentiC;
+    humidityCentiPct_ = humidityCentiPct;
+    ambientValid_ = valid;
+  }
 
   bool saved() const { return saved_; }
 
@@ -261,7 +267,8 @@ class Portal {
 #else
                              0UL,
 #endif
-                             certFp_);
+                             certFp_, -1.0f, "", 0, ambientValid_,
+                             ambientTempCentiC_, humidityCentiPct_);
     server_.send(200, "application/json", body);
   }
 
@@ -347,19 +354,31 @@ class Portal {
   }
 
   void apiStatus() {
-    char buf[448];
+    char buf[512];
+    char ambientTemp[16], humidity[16];
+    if (ambientValid_) {
+      snprintf(ambientTemp, sizeof(ambientTemp), "%.2f",
+               ambientTempCentiC_ / 100.0);
+      snprintf(humidity, sizeof(humidity), "%.2f",
+               humidityCentiPct_ / 100.0);
+    } else {
+      snprintf(ambientTemp, sizeof(ambientTemp), "null");
+      snprintf(humidity, sizeof(humidity), "null");
+    }
     snprintf(buf, sizeof(buf),
              "{\"id\":\"%s\",\"rms\":%.4f,\"thr\":%.4f,\"state\":\"%s\","
              "\"quiet\":%u,\"name\":\"%s\",\"maint\":%s,\"fw\":\"%s\","
-             "\"fp\":\"%s\",\"logged\":%u}",
+             "\"fp\":\"%s\",\"logged\":%u,\"ambient_valid\":%s,"
+             "\"ambient_temp_c\":%s,\"humidity_pct\":%s}",
              deviceId(), rms_, thr_, stateName(state_), (unsigned)quiet_,
              settings.nodeName, maintenance_ ? "true" : "false",
              FIRMWARE_VERSION, certFp_ ? certFp_ : "",
 #if DATALOG_ENABLED
-             log_ ? (unsigned)log_->availableCount() : 0u);
+             log_ ? (unsigned)log_->availableCount() : 0u,
 #else
-             0u);
+             0u,
 #endif
+             ambientValid_ ? "true" : "false", ambientTemp, humidity);
     server_.send(200, "application/json", buf);
   }
 
@@ -615,6 +634,9 @@ class Portal {
   float rms_ = 0.0f, thr_ = 0.0f;
   State state_ = State::Settling;
   uint32_t quiet_ = 0;
+  int16_t ambientTempCentiC_ = 0;
+  uint16_t humidityCentiPct_ = 0;
+  bool ambientValid_ = false;
   bool saved_ = false;
 };
 

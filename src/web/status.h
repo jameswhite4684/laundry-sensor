@@ -163,7 +163,10 @@ inline void buildStatusJson(char* out, size_t n, int batteryPct,
                             bool externalPower, bool gaugeOk,
                             unsigned long records, const char* fingerprint,
                             float liveRms = -1.0f, const char* liveState = "",
-                            unsigned liveQuiet = 0) {
+                            unsigned liveQuiet = 0,
+                            bool ambientValid = false,
+                            int16_t ambientTempCentiC = 0,
+                            uint16_t humidityCentiPct = 0) {
   // Effective detector config, NOT the preset defaults. The whole point is to
   // expose overrides -- settings.quietSeconds is why this field exists.
   const bool washer = (settings.machineType == 1);
@@ -202,6 +205,17 @@ inline void buildStatusJson(char* out, size_t n, int batteryPct,
     snprintf(rmsStr, sizeof(rmsStr), "%.4f", liveRms);
   }
 
+  char ambientTempStr[16], humidityStr[16];
+  if (ambientValid) {
+    snprintf(ambientTempStr, sizeof(ambientTempStr), "%.2f",
+             ambientTempCentiC / 100.0);
+    snprintf(humidityStr, sizeof(humidityStr), "%.2f",
+             humidityCentiPct / 100.0);
+  } else {
+    snprintf(ambientTempStr, sizeof(ambientTempStr), "null");
+    snprintf(humidityStr, sizeof(humidityStr), "null");
+  }
+
   char powerSource[40];
   formatPowerSource(powerSource, sizeof(powerSource), batteryPct,
                     externalPower, gaugeOk);
@@ -218,6 +232,8 @@ inline void buildStatusJson(char* out, size_t n, int batteryPct,
            "\"ntfy\":%s,\"mqtt\":%s,"
            "\"alerts\":\"%s%s%s\","
            "\"rms\":%s,\"state\":\"%s\",\"quiet_for\":%u,"
+           "\"ambient_valid\":%s,\"ambient_temp_c\":%s,"
+           "\"humidity_pct\":%s,"
            "\"slot\":\"%s\",\"image\":\"%s\","
            "\"fingerprint\":\"%s\"}",
            deviceId(), settings.nodeName, FIRMWARE_VERSION,
@@ -244,6 +260,7 @@ inline void buildStatusJson(char* out, size_t n, int batteryPct,
            settings.alertReminders ? "remind " : "",
            settings.alertHealth ? "health" : "",
            rmsStr, liveState ? liveState : "", liveQuiet,
+           ambientValid ? "true" : "false", ambientTempStr, humidityStr,
            otaRunningSlotName(), otaImageStateName(),
            fingerprint ? fingerprint : "");
 }
