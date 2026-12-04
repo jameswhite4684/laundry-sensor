@@ -29,6 +29,7 @@ enum class SaveResult {
   NoSsid,
   NoMqttHost,
   InvalidMqttState,
+  InvalidSecuritySettings,
   StorageError
 };
 
@@ -157,6 +158,23 @@ inline SaveResult applySettings(ArgFn arg, Preferences& prefs) {
     settings.quietSeconds = (q >= 60 && q <= 1200)
                                 ? (uint16_t)q
                                 : defaultQuietSeconds(settings.machineType);
+  }
+
+  if (has("lockoutEnabled")) {
+    const String enabled = arg("lockoutEnabled");
+    if (enabled != "0" && enabled != "1") {
+      settings = previous;
+      return SaveResult::InvalidSecuritySettings;
+    }
+    settings.lockoutEnabled = enabled == "1";
+  }
+  if (has("lockoutMinutes")) {
+    uint8_t minutes = 0;
+    if (!parseLockoutMinutes(arg("lockoutMinutes").c_str(), minutes)) {
+      settings = previous;
+      return SaveResult::InvalidSecuritySettings;
+    }
+    settings.lockoutMinutes = minutes;
   }
 
   settings.configured = true;

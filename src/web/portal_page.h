@@ -206,6 +206,13 @@ border-radius:6px;margin:0 0 8px}
 </details>
 </fieldset>
 
+<fieldset><legend>Security</legend>
+<label class="ck"><input type="checkbox" id="lockoutEnabled" checked> Lock sign-in after 3 failed attempts</label>
+<label for="lockoutMinutes">Lockout duration (minutes)</label>
+<input type="number" id="lockoutMinutes" min="1" max="60" step="1" value="5">
+<p class="hint">When disabled, progressive sign-in delays still apply. The lockout state clears when the device restarts.</p>
+</fieldset>
+
 <fieldset><legend>Calibration</legend>
 <p class="hint" style="margin:0 0 10px">Start a load now and watch the reading. It should sit near zero when the machine is still and rise clearly when it runs.</p>
 <div class="live">
@@ -477,6 +484,8 @@ fetch('/api/settings').then(function(r){return r.json()}).then(function(d){
   else if(d.hasNtfy){$('ntfy').placeholder='(already set \u2014 leave blank to keep)'}
   $('mhost').value=d.mhost||'';$('mport').value=d.mport||1883;$('muser').value=d.muser||'';
   $('mqttOn').checked=!!d.mqttEnabled;
+  $('lockoutEnabled').checked=d.lockoutEnabled!==false;
+  $('lockoutMinutes').value=d.lockoutMinutes||5;
   updateAlertHint();
   if(typeof d.aDone!=='undefined'){
     $('aDone').checked=!!d.aDone;
@@ -514,6 +523,9 @@ $('f').addEventListener('submit',function(e){
   if(!ssid){show('Choose a Wi-Fi network.','err');return}
   var anyAlert=$('aDone').checked||$('aRemind').checked||$('aHealth').checked;
   var mqttOn=$('mqttOn').checked,mqttHost=$('mhost').value.trim();
+  var lockoutMinutes=Number($('lockoutMinutes').value);
+  if(!isFinite(lockoutMinutes)||lockoutMinutes<1||lockoutMinutes>60||lockoutMinutes%1){
+    show('Lockout duration must be a whole number from 1 to 60 minutes.','err');return}
   if(mqttOn&&!mqttHost){show('Enter a broker address or turn MQTT off.','err');return}
   if(anyAlert&&!$('ntfy').value.trim()&&!(mqttOn&&mqttHost)&&!hasNtfy){
     show('Set up phone notifications or an MQTT broker, otherwise alerts have nowhere to go.','err');return}
@@ -526,6 +538,8 @@ $('f').addEventListener('submit',function(e){
   b.set('mtype',$('mtype').value);b.set('duty',$('duty').value);
   b.set('ntfy',$('ntfy').value.trim());
   b.set('mqtt',mqttOn?'1':'0');
+  b.set('lockoutEnabled',$('lockoutEnabled').checked?'1':'0');
+  b.set('lockoutMinutes',$('lockoutMinutes').value);
   b.set('mhost',mqttHost);b.set('mport',$('mport').value);
   b.set('muser',$('muser').value);b.set('mpass',$('mpass').value);
   var al=[];

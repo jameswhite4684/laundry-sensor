@@ -293,7 +293,7 @@ def netserver_index(macros):
          "Mains (continuous)", "External / charging (100%)", -100, 5120],
         [],
         ["Established", 65535, 65535, "X" * 39, "X" * 75],
-        [5, "A" * 95],
+        [60, " checked", 60, "A" * 95],
         [escaped_name, escaped_name,
          " selected", " selected", " selected", " selected",
          " checked", " checked", " checked",
@@ -412,8 +412,10 @@ def main():
                                  "ambient_temp_c", "humidity_pct",
                                  "id=tempunit", "laundryTempUnit",
                                  "9/5+32",
-                                 "id=sectimeout", "/api/security",
-                                 "Three failed sign-ins"))
+                                 "id=sectimeout", "id=lockoutEnabled",
+                                 "id=lockoutMinutes", "/api/security",
+                                 "three failed sign-ins",
+                                 "progressive delays"))
 
     # The 401 body. Rendered when a customer dismisses the browser's sign-in
     # dialog, so it is the only branded surface around an unstylable prompt.
@@ -444,7 +446,8 @@ def main():
                    "function mark()", "id=\"ambientTemp\"",
                    "id=\"ambientHumidity\"", "ambient_valid",
                    "id=\"tempUnit\"", "Fahrenheit", "laundryTempUnit",
-                   "9/5+32"):
+                   "9/5+32", "id=\"lockoutEnabled\"",
+                   "id=\"lockoutMinutes\"", "progressive sign-in delays"):
         if needle not in inner:
             FAILED.append(f"portal page is missing {needle!r}")
 
