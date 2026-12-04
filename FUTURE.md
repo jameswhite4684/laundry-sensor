@@ -94,7 +94,7 @@ one is the classic way to spend six months on the wrong feature.
 | **Raw waveform capture** for `fault_found` cycles — a real failure's 1024-sample burst is precious training data | `DATA.md` | First confirmed real fault at the pilot |
 | **Cycle-phase segmentation** — some faults only appear during drain or spin, roughly doubling the detectable list | `HEALTH.md` §7 | Once the basic features are validated |
 | **Thread / Matter transport** — the reason the C6 was chosen; ecosystems handle notifications and outlive you | `PARTS.md`, `BUSINESS.md` | **Moved up.** See below |
-| **Portal feedback buttons** — ground-truth labelling currently requires MQTT, which the target customer does not have | `DATA.md` | Before Phase 1. It is the only part of data collection that assumes a hub |
+| **Portal feedback buttons** — ground-truth labelling currently requires MQTT, which the target customer does not have | `DATA.md` | Before Phase 1. It is the only part of data collection that assumes a hub. Spec (ntfy actionable notifications + GUI): `docs/feedback-labeling-spec.md` |
 | **Customer-changeable password** | This question | The commercial pilot, not home. See below |
 | **eFuse HMAC attestation** — the version that actually resists cloning | `SECURITY.md` | When clones are demonstrably costing money |
 | **Flash encryption / Secure Boot** | `SECURITY.md`, `OTA.md` | The commercial batch, not the first one |
