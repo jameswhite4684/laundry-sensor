@@ -36,6 +36,7 @@
 #include "core/config.h"
 #if DATALOG_ENABLED
 #include "health/datalog.h"
+#include "health/feedback.h"
 #include "core/diag.h"
 #endif
 #include "sensing/detector.h"
@@ -156,6 +157,7 @@ class Portal {
     // link and gets a CSV they can email; you open it in anything. No app, no
     // account, no upload endpoint of yours to run.
     server_.on("/api/log.csv", HTTP_GET, [this] { apiLogCsv(); });
+    server_.on("/api/feedback", HTTP_POST, [this] { apiFeedback(); });
 #endif
 #if OTA_ENABLED
     // Firmware upload. WebServer needs two handlers: the second receives the
@@ -260,6 +262,10 @@ class Portal {
   // will fit in RAM, so it is sent as it is read.
   void apiDiag() {
     char body[1024];
+    char latestSeq[16] = "null";
+    uint32_t seq = 0;
+    if (log_ && log_->latestSequence(seq))
+      snprintf(latestSeq, sizeof(latestSeq), "%u", (unsigned)seq);
     laundry::buildStatusJson(body, sizeof(body), batteryPct_, externalPower_,
                              gaugeOk_,
 #if DATALOG_ENABLED
@@ -268,7 +274,7 @@ class Portal {
                              0UL,
 #endif
                              certFp_, -1.0f, "", 0, ambientValid_,
-                             ambientTempCentiC_, humidityCentiPct_);
+                             ambientTempCentiC_, humidityCentiPct_, latestSeq);
     server_.send(200, "application/json", body);
   }
 
@@ -305,6 +311,32 @@ class Portal {
     if (chunk.length()) server_.sendContent(chunk);
     server_.sendContent("");
     Serial.printf("[log] exported %u records over HTTP\n", (unsigned)emitted);
+  }
+
+  void apiFeedback() {
+    if (!log_ || !log_->ready()) {
+      server_.send(503, "text/plain", "logging unavailable");
+      return;
+    }
+    const String seq = server_.arg("seq");
+    const String tag = server_.arg("tag");
+    char payload[64];
+    const int n = snprintf(payload, sizeof(payload), "%s:%s",
+                           seq.c_str(), tag.c_str());
+    uint32_t target = 0;
+    uint16_t flags = 0;
+    if (n < 0 || (size_t)n >= sizeof(payload) ||
+        !laundry::parseFeedbackPayload(payload, (size_t)n, target, flags)) {
+      server_.send(400, "application/json",
+                   "{\"ok\":false,\"err\":\"invalid feedback\"}");
+      return;
+    }
+    if (!log_->markBySeq(target, flags)) {
+      server_.send(409, "application/json",
+                   "{\"ok\":false,\"err\":\"cycle not available\"}");
+      return;
+    }
+    server_.send(200, "application/json", "{\"ok\":true}");
   }
 #endif
 
@@ -356,6 +388,12 @@ class Portal {
   void apiStatus() {
     char buf[512];
     char ambientTemp[16], humidity[16];
+    char latestSeq[16] = "null";
+#if DATALOG_ENABLED
+    uint32_t latest = 0;
+    if (log_ && log_->latestSequence(latest))
+      snprintf(latestSeq, sizeof(latestSeq), "%u", (unsigned)latest);
+#endif
     if (ambientValid_) {
       snprintf(ambientTemp, sizeof(ambientTemp), "%.2f",
                ambientTempCentiC_ / 100.0);
@@ -369,7 +407,8 @@ class Portal {
              "{\"id\":\"%s\",\"rms\":%.4f,\"thr\":%.4f,\"state\":\"%s\","
              "\"quiet\":%u,\"name\":\"%s\",\"maint\":%s,\"fw\":\"%s\","
              "\"fp\":\"%s\",\"logged\":%u,\"ambient_valid\":%s,"
-             "\"ambient_temp_c\":%s,\"humidity_pct\":%s}",
+             "\"ambient_temp_c\":%s,\"humidity_pct\":%s,"
+             "\"latest_seq\":%s}",
              deviceId(), rms_, thr_, stateName(state_), (unsigned)quiet_,
              settings.nodeName, maintenance_ ? "true" : "false",
              FIRMWARE_VERSION, certFp_ ? certFp_ : "",
@@ -378,7 +417,8 @@ class Portal {
 #else
              0u,
 #endif
-             ambientValid_ ? "true" : "false", ambientTemp, humidity);
+             ambientValid_ ? "true" : "false", ambientTemp, humidity,
+             latestSeq);
     server_.send(200, "application/json", buf);
   }
 

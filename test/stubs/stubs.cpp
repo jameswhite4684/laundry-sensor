@@ -18,8 +18,9 @@
 // for. So the firmware check now LINKS against these definitions, and an
 // undefined reference fails the suite instead of waiting for hardware.
 //
-// NOTHING HERE BEHAVES. Every function returns a fixed value and no peripheral
-// is touched. The only question being answered is "does every symbol resolve".
+// These stubs are primarily for link checks. The partition functions below have
+// a small flash-like backing store so datalog mutation tests can exercise 1->0
+// writes and sector erases rather than accepting every write unconditionally.
 
 #include <Adafruit_LIS3DH.h>
 #include <Adafruit_MAX1704X.h>
@@ -88,7 +89,9 @@ esp_err_t httpd_req_get_url_query_str(httpd_req_t*, char*, size_t) { return ESP_
 esp_err_t httpd_query_key_value(const char*, const char*, char*, size_t) { return ESP_FAIL; }
 
 // ---- OTA / partitions -----------------------------------------------------
-static esp_partition_t g_part{};
+static esp_partition_t g_part = {ESP_PARTITION_TYPE_DATA,
+                                 ESP_PARTITION_SUBTYPE_DATA_SPIFFS, 0,
+                                 128 * 64, "spiffs", false};
 const esp_partition_t* esp_ota_get_running_partition() { return &g_part; }
 const esp_partition_t* esp_ota_get_next_update_partition(const esp_partition_t*) { return &g_part; }
 const esp_partition_t* esp_ota_get_boot_partition() { return &g_part; }
@@ -104,12 +107,52 @@ esp_err_t esp_ota_get_state_partition(const esp_partition_t*, esp_ota_img_states
 }
 static esp_app_desc_t g_desc{};
 const esp_app_desc_t* esp_app_get_description() { return &g_desc; }
-const esp_partition_t* esp_partition_find_first(esp_partition_type_t,
-                                                esp_partition_subtype_t,
-                                                const char*) { return &g_part; }
-esp_err_t esp_partition_read(const esp_partition_t*, size_t, void*, size_t) { return ESP_OK; }
-esp_err_t esp_partition_write(const esp_partition_t*, size_t, const void*, size_t) { return ESP_OK; }
-esp_err_t esp_partition_erase_range(const esp_partition_t*, size_t, size_t) { return ESP_OK; }
+static uint8_t g_partitionBytes[128 * 64];
+static bool g_partitionInitialised = false;
+static void initPartitionBytes() {
+  if (!g_partitionInitialised) {
+    memset(g_partitionBytes, 0xFF, sizeof(g_partitionBytes));
+    g_partitionInitialised = true;
+  }
+}
+void resetFakeEspPartition() {
+  memset(g_partitionBytes, 0xFF, sizeof(g_partitionBytes));
+  g_partitionInitialised = true;
+}
+const esp_partition_t* esp_partition_find_first(esp_partition_type_t type,
+                                                esp_partition_subtype_t subtype,
+                                                const char*) {
+  initPartitionBytes();
+  return type == g_part.type && subtype == g_part.subtype ? &g_part : nullptr;
+}
+esp_err_t esp_partition_read(const esp_partition_t* part, size_t offset,
+                             void* data, size_t size) {
+  initPartitionBytes();
+  if (part != &g_part || !data || offset > sizeof(g_partitionBytes) ||
+      size > sizeof(g_partitionBytes) - offset) return ESP_ERR_INVALID_ARG;
+  memcpy(data, g_partitionBytes + offset, size);
+  return ESP_OK;
+}
+esp_err_t esp_partition_write(const esp_partition_t* part, size_t offset,
+                              const void* data, size_t size) {
+  initPartitionBytes();
+  if (part != &g_part || !data || offset > sizeof(g_partitionBytes) ||
+      size > sizeof(g_partitionBytes) - offset) return ESP_ERR_INVALID_ARG;
+  const uint8_t* source = static_cast<const uint8_t*>(data);
+  for (size_t i = 0; i < size; ++i) {
+    if ((g_partitionBytes[offset + i] & source[i]) != source[i]) return ESP_FAIL;
+  }
+  for (size_t i = 0; i < size; ++i) g_partitionBytes[offset + i] &= source[i];
+  return ESP_OK;
+}
+esp_err_t esp_partition_erase_range(const esp_partition_t* part, size_t offset,
+                                    size_t size) {
+  initPartitionBytes();
+  if (part != &g_part || offset > sizeof(g_partitionBytes) ||
+      size > sizeof(g_partitionBytes) - offset) return ESP_ERR_INVALID_ARG;
+  memset(g_partitionBytes + offset, 0xFF, size);
+  return ESP_OK;
+}
 
 #include <driver/rtc_io.h>
 #include <esp_timer.h>

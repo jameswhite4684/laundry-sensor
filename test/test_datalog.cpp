@@ -56,12 +56,17 @@ int main() {
   ok(g.availableCount(0) == 0, "nothing written, nothing readable");
   ok(g.availableCount(10) == 10, "10 written, 10 readable");
   ok(g.availableCount(5120) == 5120, "exactly full");
-  ok(g.availableCount(5121) == 5120, "overfull still reports capacity");
-  ok(g.availableCount(99999) == 5120, "long-running device reports capacity");
+  ok(g.availableCount(5121) == 5057,
+     "wrapped write reflects the sector erased before it refilled");
+  ok(g.availableCount(5184) == 5120, "capacity returns when wrapped sector refills");
+  ok(g.availableCount(99999) == 5087,
+     "long-running device reports physically retained records");
   ok(g.oldestIndex(10) == 0, "under capacity, oldest is 0");
   ok(g.oldestIndex(5120) == 0, "exactly full, oldest is 0");
-  ok(g.oldestIndex(5121) == 1, "one overwritten, oldest is 1");
-  ok(g.oldestIndex(6000) == 880, "880 overwritten");
+  ok(g.oldestIndex(5121) == 64, "wrapped first write erases one old sector");
+  ok(g.oldestIndex(5184) == 64, "oldest remains after wrapped sector refills");
+  ok(g.oldestIndex(5185) == 128, "next sector erase advances oldest");
+  ok(g.oldestIndex(6000) == 896, "oldest accounts for sector erase boundary");
 
   printf("\nNo aliasing across a full pass\n");
   std::set<uint32_t> seen;

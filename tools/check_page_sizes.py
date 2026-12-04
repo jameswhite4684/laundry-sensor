@@ -277,9 +277,9 @@ def netserver_index(macros):
     text = (SRC / "web" / "netserver.h").read_text()
     body = cpp_function_body(text, "static esp_err_t hIndex(httpd_req_t* req)")
     formats = cpp_call_first_args(body, "put")
-    if len(formats) != 10:
+    if len(formats) != 12:
         raise AssertionError(
-            f"hIndex streams {len(formats)} chunks, expected 10; update this guard")
+            f"hIndex streams {len(formats)} chunks, expected 12; update this guard")
 
     # Exercise bounded dynamic fields at their output-buffer limits. Numeric
     # values use their largest practical encodings; the page's actual total has
@@ -291,12 +291,14 @@ def netserver_index(macros):
         [],
         ["X" * 207, "n/a", "100%", "running", "Washer",
          "Mains (continuous)", "External / charging (100%)", -100, 5120],
+        [],
         ["Established", 65535, 65535, "X" * 39, "X" * 75],
-        ["A" * 95],
+        [5, "A" * 95],
         [escaped_name, escaped_name,
          " selected", " selected", " selected", " selected",
          " checked", " checked", " checked",
          escaped_field, " checked", escaped_field, 65535, escaped_field],
+        [],
         [],
         [],
         [],
@@ -407,13 +409,17 @@ def main():
                                  "automatic renewal is not supported", "rawbtn",
                                  "power_source", "setInterval(poll,3000)",
                                  "id=ambtemp", "id=ambhum", "ambient_valid",
-                                 "ambient_temp_c", "humidity_pct"))
+                                 "ambient_temp_c", "humidity_pct",
+                                 "id=tempunit", "laundryTempUnit",
+                                 "9/5+32",
+                                 "id=sectimeout", "/api/security",
+                                 "Three failed sign-ins"))
 
     # The 401 body. Rendered when a customer dismisses the browser's sign-in
     # dialog, so it is the only branded surface around an unstylable prompt.
     # Overflowed its first buffer at 2392 bytes against 2048, which is exactly
     # why it is measured here rather than eyeballed.
-    signin, ssize = netserver_page("void challenge(httpd_req_t* req)",
+    signin, ssize = netserver_page("void challenge(httpd_req_t* req, bool stale = false)",
                                    "httpd_resp_sendstr(req, body)",
                                    ("Device a4b3c2 &middot; sign in",), m)
     # "drum" and "wise" are checked separately on purpose. The lockup splits the
@@ -436,7 +442,9 @@ def main():
         FAILED.append(f"portal page does not parse: {e}")
     for needle in ("certbox", "barfill", "id=\"fp\"", "mkW", "mkD",
                    "function mark()", "id=\"ambientTemp\"",
-                   "id=\"ambientHumidity\"", "ambient_valid"):
+                   "id=\"ambientHumidity\"", "ambient_valid",
+                   "id=\"tempUnit\"", "Fahrenheit", "laundryTempUnit",
+                   "9/5+32"):
         if needle not in inner:
             FAILED.append(f"portal page is missing {needle!r}")
 

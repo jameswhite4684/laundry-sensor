@@ -211,9 +211,11 @@ border-radius:6px;margin:0 0 8px}
 <div class="live">
   <div class="stat"><b>Vibration now</b><span id="rms">—</span></div>
   <div class="stat"><b>Trigger level</b><span id="thr">—</span></div>
-  <div class="stat"><b>Temperature (&deg;C)</b><span id="ambientTemp">Unavailable</span></div>
+  <div class="stat"><b>Temperature (&deg;<span id="ambientUnit">C</span>)</b><span id="ambientTemp">Unavailable</span></div>
   <div class="stat"><b>Humidity (%RH)</b><span id="ambientHumidity">Unavailable</span></div>
 </div>
+<label for="tempUnit">Temperature unit</label>
+<select id="tempUnit"><option value="C">Celsius</option><option value="F">Fahrenheit</option></select>
 <p class="hint">Ambient values are from the SHT40; unavailable means no valid reading has been captured.</p>
 <div class="bar"><i id="barfill"></i></div>
 <p class="hint">Status: <span class="pill" id="state">—</span> <span id="quiet"></span></p>
@@ -241,6 +243,15 @@ border-radius:6px;margin:0 0 8px}
 
 <button type="submit" class="primary" id="save">Save and connect</button>
 </form>
+
+<fieldset><legend>Cycle feedback</legend>
+<p class="hint">Label the latest logged cycle (<span id="feedbackSeq">none</span>).</p>
+<button type="button" class="wide" data-feedback="false_alarm">False alarm</button>
+<button type="button" class="wide" data-feedback="confirmed">Looks right</button>
+<button type="button" class="wide" data-feedback="fault_found">Fault found</button>
+<button type="button" class="wide" data-feedback="missed">Missed load</button>
+<p class="hint" id="feedbackMsg">Feedback improves the detector; it does not change settings.</p>
+</fieldset>
 
 <fieldset id="fwbox" style="display:none"><legend>Firmware</legend>
 <p class="hint" style="margin:0 0 10px">Installed: <b id="fwver">—</b></p>
@@ -382,14 +393,32 @@ $('thrmode').addEventListener('change',function(){
 });
 
 var hasNtfy=false;
+var tempUnit='C',latestTempC=null;
+try{tempUnit=localStorage.getItem('laundryTempUnit')==='F'?'F':'C'}catch(e){}
+function paintTemp(){
+  $('ambientUnit').textContent=tempUnit;
+  $('ambientTemp').textContent=latestTempC===null?'Unavailable':
+    (tempUnit==='F'?latestTempC*9/5+32:latestTempC).toFixed(2);
+}
+$('tempUnit').value=tempUnit;
+$('tempUnit').addEventListener('change',function(){
+  tempUnit=this.value;
+  try{localStorage.setItem('laundryTempUnit',tempUnit)}catch(e){}
+  paintTemp();
+});
 var poll=setInterval(function(){
   fetch('/api/status').then(function(r){return r.json()}).then(function(d){
     $('did').textContent=d.id;
     $('rms').textContent=d.rms.toFixed(3);
     $('thr').textContent=d.thr.toFixed(3);
     var ambientValid=d.ambient_valid&&d.ambient_temp_c!==null&&d.humidity_pct!==null;
-    $('ambientTemp').textContent=ambientValid?Number(d.ambient_temp_c).toFixed(2):'Unavailable';
+    latestTempC=ambientValid?Number(d.ambient_temp_c):null;
+    paintTemp();
     $('ambientHumidity').textContent=ambientValid?Number(d.humidity_pct).toFixed(2):'Unavailable';
+    $('feedbackSeq').textContent=d.latest_seq===null?'none':d.latest_seq;
+    document.querySelectorAll('[data-feedback]').forEach(function(b){
+      b.disabled=d.latest_seq===null
+    });
     var p=Math.min(100,d.thr>0?(d.rms/(d.thr*3))*100:0);
     $('barfill').style.width=p.toFixed(0)+'%';
     var st=$('state');st.textContent=d.state;
@@ -404,10 +433,34 @@ var poll=setInterval(function(){
   }
   if(d.fp){$('certbox').style.display='block';$('fp').textContent=d.fp}
   }).catch(function(){
-    $('ambientTemp').textContent='Unavailable';
+    latestTempC=null;paintTemp();
     $('ambientHumidity').textContent='Unavailable';
   })
 },1000);
+
+document.querySelectorAll('[data-feedback]').forEach(function(b){
+  b.addEventListener('click',function(){
+    fetch('/api/status').then(function(r){return r.json()}).then(function(d){
+      if(d.latest_seq===null)throw Error('no logged cycle');
+      var seq=d.latest_seq,tag=b.getAttribute('data-feedback');
+      document.querySelectorAll('[data-feedback]').forEach(function(x){x.disabled=true});
+      $('feedbackMsg').textContent='Saving feedback…';
+      return fetch('/api/feedback?seq='+encodeURIComponent(seq)+'&tag='+
+        encodeURIComponent(tag),{method:'POST'}).then(function(r){
+          if(!r.ok)throw Error('save failed');
+          return r.json()
+        }).then(function(){
+          $('feedbackMsg').textContent='Feedback saved for cycle '+seq+'.'
+        })
+    }).catch(function(){
+      $('feedbackMsg').textContent='Could not save feedback; refresh and retry.'
+    }).finally(function(){
+      document.querySelectorAll('[data-feedback]').forEach(function(x){
+        x.disabled=$('feedbackSeq').textContent==='none'
+      })
+    })
+  })
+});
 
 fetch('/api/settings').then(function(r){return r.json()}).then(function(d){
   if(d.ssid)$('ssid').value=d.ssid;
