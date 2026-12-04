@@ -179,22 +179,25 @@ to.
 
 ### Cycle feedback buttons active before a markable cycle exists (low severity, open)
 
-On a freshly flashed unit that has not completed a real cycle, Status can report
-`Cycles logged: 1` with a placeholder/warm-up record at `latest_seq` 0. The LAN
+On a unit whose datalog still holds a cycle record from an earlier firmware (the
+`logcount` count in NVS and the record itself both survive a reflash),
+`latestSequence()` decodes it -- it accepts v1/v2/v3 -- so Status reports its
+`latest_seq` (e.g. 0). The LAN
 UI enables the feedback buttons whenever `latest_seq` is non-null
 (`netserver.h`, the `b.disabled=d.latest_seq===null` line, ~L1069), so the
 buttons are clickable. Clicking POSTs `/api/feedback?seq=0`, which calls
-`markBySeq` (`datalog.h` ~L463); that correctly refuses because there is no
-completed v3 cycle record to label, and the client shows the generic
+`markBySeq` (`datalog.h` ~L463); that correctly refuses because the record is not
+v3 (`bytes[0] != DATALOG_MAGIC`) -- old active-high feedback bits can't be
+relabeled in place on NOR flash -- and the client shows the generic
 "Could not save feedback; refresh and retry."
 
 The firmware is behaving correctly in refusing the write -- the bug is the UI
 advertising a labelable sequence for a cycle that cannot be labeled. Fix, in one
-pass: report `latest_seq = null` until a cycle genuinely completes (so the
-buttons disable on their own), and/or gate the enable check on a
-"completed/markable" flag rather than non-null seq; replace the generic error
-with a "nothing to label yet" state. Only reproduces pre-first-cycle; clears
-once a real cycle runs. A fix would be a patch bump.
+pass: report `latest_seq` only when the latest record is actually markable
+(decodes AND is v3), so the buttons disable on their own for old-format records;
+replace the generic error with a "nothing to label yet" state. Only reproduces
+when the latest record is non-v3 (a pre-1.24 record left in the ring); clears once
+a v3 cycle runs. See docs/feedback-markable-gating-spec.md. Fix is a patch bump.
 
 Planned in the same pass: move the Cycle feedback fieldset from the Status panel
 to the Notifications panel (`netserver.h` ~L826). Labeling a cycle is the
