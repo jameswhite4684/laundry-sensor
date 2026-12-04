@@ -174,3 +174,30 @@ to.
 - Status reporting originally omitted delivery-channel state, and DW-01 ran dryer cycles without notification on 27 Sep 2026. It now exposes ntfy/MQTT/alert state and OTA image state.
 - The OTA image slot name was once written as `ota_0`/`ota_1`; ESP-IDF uses `app0`/`app1`, confirmed against DW-01 on 26 Sep 2026.
 - RTC detector state from bad LIS3DH samples survived software resets and could make later fixes appear ineffective. RTC magic bumps discarded corrupted state on 27 Sep 2026 and subsequent layout/data changes.
+
+## Known issues
+
+### Cycle feedback buttons active before a markable cycle exists (low severity, open)
+
+On a freshly flashed unit that has not completed a real cycle, Status can report
+`Cycles logged: 1` with a placeholder/warm-up record at `latest_seq` 0. The LAN
+UI enables the feedback buttons whenever `latest_seq` is non-null
+(`netserver.h`, the `b.disabled=d.latest_seq===null` line, ~L1069), so the
+buttons are clickable. Clicking POSTs `/api/feedback?seq=0`, which calls
+`markBySeq` (`datalog.h` ~L463); that correctly refuses because there is no
+completed v3 cycle record to label, and the client shows the generic
+"Could not save feedback; refresh and retry."
+
+The firmware is behaving correctly in refusing the write -- the bug is the UI
+advertising a labelable sequence for a cycle that cannot be labeled. Fix, in one
+pass: report `latest_seq = null` until a cycle genuinely completes (so the
+buttons disable on their own), and/or gate the enable check on a
+"completed/markable" flag rather than non-null seq; replace the generic error
+with a "nothing to label yet" state. Only reproduces pre-first-cycle; clears
+once a real cycle runs. A fix would be a patch bump.
+
+Planned in the same pass: move the Cycle feedback fieldset from the Status panel
+to the Notifications panel (`netserver.h` ~L826). Labeling a cycle is the
+response to a detection alert, so it belongs with the ntfy topic and MQTT
+settings (the rest of the feedback loop), not on Status. Portal
+(`portal_page.h`) has its own feedback block and is unaffected.
