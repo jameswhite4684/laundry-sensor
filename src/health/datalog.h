@@ -40,7 +40,8 @@
 namespace laundry {
 
 static const uint32_t DATALOG_MAGIC_V1 = 0x4C4F4701;  // "LOG" + version 1
-static const uint32_t DATALOG_MAGIC = 0x4C4F4702;     // "LOG" + version 2
+static const uint32_t DATALOG_MAGIC_V2 = 0x4C4F4702;  // "LOG" + version 2
+static const uint32_t DATALOG_MAGIC = 0x4C4F4703;     // "LOG" + version 3
 static const uint32_t DATALOG_RECORD_SIZE = 64;
 static const uint32_t DATALOG_SECTOR_SIZE = 4096;
 static const uint32_t DATALOG_RECORDS_PER_SECTOR =
@@ -60,8 +61,11 @@ enum : uint16_t {
   DL_FLAG_THERMAL_ALARM  = 1 << 7,
   DL_FLAG_AMBIENT_VALID  = 1 << 8,  // SHT40 temperature and humidity passed CRC
 };
+static const uint16_t DL_FEEDBACK_FLAG_MASK =
+    DL_FLAG_FALSE_ALARM | DL_FLAG_MISSED | DL_FLAG_CONFIRMED |
+    DL_FLAG_FAULT_FOUND;
 
-// In-memory record. The on-flash v2 representation below remains 64 bytes.
+// In-memory record. The compact v2/v3 on-flash representation below is 64 bytes.
 struct __attribute__((packed)) CycleRecord {
   uint32_t magic;
   uint32_t seq;          // monotonic per device, never reset
@@ -147,7 +151,7 @@ struct __attribute__((packed)) CycleRecordV1 {
   int8_t tempDelta;
 };
 
-// v2 keeps the 64-byte slot and sector geometry. Duration is stored in
+// v2/v3 keep the 64-byte slot and sector geometry. Duration is stored in
 // 24 bits (cycles are bounded far below 194 days), and machine/duty values each
 // occupy a nibble; the current settings domains fit these losslessly.
 struct __attribute__((packed)) CycleRecordV2Storage {
@@ -185,7 +189,7 @@ inline bool encodeCycleRecordV2(const CycleRecord& record,
                                CycleRecordV2Storage& stored) {
   if (record.machineType > 15 || record.dutyProfile > 15) return false;
   memset(&stored, 0, sizeof(stored));
-  stored.marker = static_cast<uint8_t>(DATALOG_MAGIC);
+  stored.marker = static_cast<uint8_t>(DATALOG_MAGIC_V2);
   stored.seq = record.seq;
   stored.epoch = record.epoch;
   stored.uptimeSec = record.uptimeSec;
@@ -213,6 +217,18 @@ inline bool encodeCycleRecordV2(const CycleRecord& record,
   stored.tempDelta = record.tempDelta;
   stored.ambientTempCentiC = record.ambientTempCentiC;
   stored.humidityCentiPct = record.humidityCentiPct;
+  return true;
+}
+
+inline bool encodeCycleRecordV3(const CycleRecord& record,
+                                CycleRecordV2Storage& stored) {
+  if (!encodeCycleRecordV2(record, stored)) return false;
+  stored.marker = static_cast<uint8_t>(DATALOG_MAGIC);
+  // Feedback labels are added after a record is written. Store these bits
+  // active-low so setting a logical flag only clears a flash bit (1 -> 0).
+  stored.flags = static_cast<uint16_t>(
+      (record.flags & static_cast<uint16_t>(~DL_FEEDBACK_FLAG_MASK)) |
+      (static_cast<uint16_t>(~record.flags) & DL_FEEDBACK_FLAG_MASK));
   return true;
 }
 
@@ -249,7 +265,9 @@ inline bool decodeCycleRecord(const uint8_t bytes[DATALOG_RECORD_SIZE],
     return true;
   }
 
-  if (bytes[0] != static_cast<uint8_t>(DATALOG_MAGIC)) return false;
+  const bool version3 = bytes[0] == static_cast<uint8_t>(DATALOG_MAGIC);
+  if (!version3 && bytes[0] != static_cast<uint8_t>(DATALOG_MAGIC_V2))
+    return false;
   CycleRecordV2Storage stored = {};
   memcpy(&stored, bytes, sizeof(stored));
   memset(&record, 0, sizeof(record));
@@ -271,7 +289,13 @@ inline bool decodeCycleRecord(const uint8_t bytes[DATALOG_RECORD_SIZE],
   record.machineType = stored.machineDuty >> 4;
   record.dutyProfile = stored.machineDuty & 0x0F;
   record.battPct = stored.battPct;
-  record.flags = stored.flags;
+  record.flags = version3
+                     ? static_cast<uint16_t>(
+                           (stored.flags & static_cast<uint16_t>(
+                                               ~DL_FEEDBACK_FLAG_MASK)) |
+                           (static_cast<uint16_t>(~stored.flags) &
+                            DL_FEEDBACK_FLAG_MASK))
+                     : stored.flags;
   record.healthSeverity = stored.healthSeverity;
   record.rssi = stored.rssi;
   record.chan = stored.chan;
@@ -332,14 +356,22 @@ struct RingGeometry {
     return sector * DATALOG_SECTOR_SIZE;
   }
 
-  // How many records are readable, given how many have ever been written.
-  uint32_t availableCount(uint32_t written) const {
-    return written < totalRecords ? written : totalRecords;
+  // First retained sequence/index. Erasing a sector ahead of a wrapped write
+  // removes its 64 old records before the new sector has been refilled.
+  uint32_t oldestIndex(uint32_t written) const {
+    if (written <= totalRecords || totalRecords < DATALOG_RECORDS_PER_SECTOR)
+      return 0;
+    const uint32_t wrapped = written - totalRecords;
+    const uint32_t partialSector = wrapped % DATALOG_RECORDS_PER_SECTOR;
+    return wrapped + (partialSector
+                          ? DATALOG_RECORDS_PER_SECTOR - partialSector
+                          : 0);
   }
 
-  // Absolute index of the Nth-oldest readable record.
-  uint32_t oldestIndex(uint32_t written) const {
-    return written <= totalRecords ? 0 : written - totalRecords;
+  // Number of records that still physically exist, given sector erase occurs
+  // before the first write into each wrapped sector.
+  uint32_t availableCount(uint32_t written) const {
+    return written - oldestIndex(written);
   }
 };
 
@@ -377,14 +409,24 @@ class DataLog {
 
   bool ready() const { return part_ != nullptr && geo_ != nullptr; }
   uint32_t writtenCount() const { return written_; }
+  uint32_t nextSequence() const { return written_; }
   uint32_t capacity() const { return geo_ ? geo_->totalRecords : 0; }
 
-  bool append(CycleRecord& r) {
+  bool latestSequence(uint32_t& seq) const {
+    if (!ready() || written_ == 0) return false;
+    CycleRecord latest;
+    if (!read(written_ - 1, latest)) return false;
+    seq = latest.seq;
+    return true;
+  }
+
+  bool append(CycleRecord& r, uint32_t expectedSeq) {
     if (!ready()) return false;
+    if (expectedSeq != written_) return false;
     r.magic = DATALOG_MAGIC;
-    r.seq = written_;
+    r.seq = expectedSeq;
     CycleRecordV2Storage stored;
-    if (!encodeCycleRecordV2(r, stored)) {
+    if (!encodeCycleRecordV3(r, stored)) {
       Serial.println("[log] record contains an unsupported machine or duty value");
       return false;
     }
@@ -418,22 +460,34 @@ class DataLog {
     return decodeCycleRecord(bytes, out);
   }
 
-  // Re-read the most recent record, set feedback bits, and write it back.
-  //
-  // Flash cannot flip a 0 back to a 1 without erasing the whole sector, so bits
-  // can only ever be ADDED here. That is fine: feedback flags are set, never
-  // cleared, and this way marking a record does not risk the 63 records sharing
-  // its sector.
-  bool markLatest(uint16_t flagsToSet) {
-    if (!ready() || written_ == 0) return false;
-    const uint32_t idx = written_ - 1;
-    CycleRecord r;
-    if (!read(idx, r)) return false;
-    r.flags |= flagsToSet;
-    CycleRecordV2Storage stored;
-    if (!encodeCycleRecordV2(r, stored)) return false;
-    return esp_partition_write(part_, geo_->offsetFor(idx), &stored,
-                               sizeof(stored)) == ESP_OK;
+  bool markBySeq(uint32_t seq, uint16_t flagsToSet) {
+    if (!ready() || flagsToSet == 0 ||
+        (flagsToSet & static_cast<uint16_t>(~DL_FEEDBACK_FLAG_MASK)) != 0) {
+      return false;
+    }
+
+    const uint32_t oldest = geo_->oldestIndex(written_);
+    for (uint32_t index = oldest; index < written_; ++index) {
+      uint8_t bytes[DATALOG_RECORD_SIZE];
+      if (esp_partition_read(part_, geo_->offsetFor(index), bytes,
+                             sizeof(bytes)) != ESP_OK) {
+        return false;
+      }
+
+      CycleRecord record;
+      if (!decodeCycleRecord(bytes, record) || record.seq != seq) continue;
+      // v1/v2 feedback bits were written active-high and cannot safely be
+      // changed in place on flash. They remain readable, but new labels apply
+      // only to v3 records, whose feedback bits are stored active-low.
+      if (bytes[0] != static_cast<uint8_t>(DATALOG_MAGIC)) return false;
+
+      record.flags |= flagsToSet;
+      CycleRecordV2Storage stored;
+      if (!encodeCycleRecordV3(record, stored)) return false;
+      return esp_partition_write(part_, geo_->offsetFor(index), &stored,
+                                 sizeof(stored)) == ESP_OK;
+    }
+    return false;
   }
 
   uint32_t oldestIndex() const {

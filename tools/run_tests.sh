@@ -88,7 +88,8 @@ for f in test/*.cpp; do
   # Needs the Arduino stubs; handled above.
   [ "$b" = "compile_firmware" ] && continue
 
-  if [ "$b" = "test_hourly_history" ] || [ "$b" = "test_settings_api" ]; then
+  if [ "$b" = "test_hourly_history" ] || [ "$b" = "test_settings_api" ] || \
+     [ "$b" = "test_feedback" ]; then
     compile=(g++ -std=c++17 -O1 -DARDUINO=200 -I test/stubs -I src \
              -o "$BUILD/$b" "$f" test/stubs/stubs.cpp)
   else

@@ -52,55 +52,48 @@ inline bool netServerShouldRun(bool onExternalPower, bool windowOpen,
   return (uint32_t)(nowMs - windowOpenedMs) < NETSERVER_WINDOW_MS;
 }
 
-// ---------------------------------------------------------------------------
-// Failed-login throttling
-//
-// WHY NOT A CAPTCHA
-// -----------------
-// It cannot work here. reCAPTCHA and friends need internet access and third-party
-// JavaScript; there is none on the setup access point, and requiring the customer's
-// browser to reach a third party contradicts the whole design. More basically,
-// CAPTCHA guards FORM submissions -- this is HTTP Digest, where the prompt is
-// browser chrome and cannot host a challenge.
-//
-// WHY NOT A LOCKOUT
-// -----------------
-// A lockout hands an attacker a denial-of-service: a few deliberate bad guesses
-// and the owner cannot get in either. Progressive delay costs an attacker the same
-// time without ever locking anyone out.
-//
-// WHAT THIS ACTUALLY BUYS
-// -----------------------
-// Very little, and that is worth being honest about. The password is 16 random
-// characters from a 31-symbol alphabet -- 79 bits -- and a TLS handshake on a C6
-// caps an attacker near two attempts a second. Online guessing was never viable.
-//
-// The real defence against brute force is AP_PASSWORD_LEN in settings.h. This is
-// defence in depth plus, more usefully, a log line: a burst of failures is how you
-// find out someone is trying.
-// ---------------------------------------------------------------------------
-
-// Typos are free. A customer mistyping a 16-character password twice is normal.
-static const uint32_t AUTH_FREE_ATTEMPTS = 3;
+// Failed-login lockout is deliberate defense in depth. It can also deny the
+// owner access, so the UI exposes its duration and three-attempt threshold.
+// The lockout is runtime-only; restarting the device clears it.
+static const uint32_t AUTH_LOCKOUT_THRESHOLD = 3;
 static const uint32_t AUTH_THROTTLE_STEP_MS = 500;
-static const uint32_t AUTH_THROTTLE_MAX_MS = 5000;
-// Failures older than this are forgotten, so a customer who fumbled the password
-// last week does not start throttled today.
-static const uint32_t AUTH_DECAY_MS = 60000;
+static const uint8_t SECURITY_TIMEOUT_DEFAULT_MINUTES = 5;
+static const uint8_t SECURITY_TIMEOUT_MIN_MINUTES = 1;
+static const uint8_t SECURITY_TIMEOUT_MAX_MINUTES = 60;
 
-inline uint32_t authThrottleMs(uint32_t consecutiveFailures) {
-  if (consecutiveFailures < AUTH_FREE_ATTEMPTS) return 0;
-  const uint32_t over = consecutiveFailures - AUTH_FREE_ATTEMPTS + 1;
-  const uint32_t d = over * AUTH_THROTTLE_STEP_MS;
-  return d > AUTH_THROTTLE_MAX_MS ? AUTH_THROTTLE_MAX_MS : d;
+inline uint32_t securityTimeoutMs(uint32_t minutes) {
+  return minutes * 60000UL;
 }
 
-// Forget stale failures. Unsigned subtraction so this survives the millis()
-// rollover a mains-powered unit hits every 49 days.
+inline bool parseSecurityTimeoutMinutes(const char* text, uint8_t& minutes) {
+  if (!text || !*text) return false;
+  uint32_t value = 0;
+  for (const char* p = text; *p; ++p) {
+    if (*p < '0' || *p > '9') return false;
+    value = value * 10 + (uint32_t)(*p - '0');
+    if (value > SECURITY_TIMEOUT_MAX_MINUTES) return false;
+  }
+  if (value < SECURITY_TIMEOUT_MIN_MINUTES) return false;
+  minutes = (uint8_t)value;
+  return true;
+}
+
+inline uint32_t authThrottleMs(uint32_t consecutiveFailures) {
+  if (consecutiveFailures < AUTH_LOCKOUT_THRESHOLD) return 0;
+  return AUTH_THROTTLE_STEP_MS;
+}
+
+inline bool authLockoutActive(bool locked, uint32_t startedMs, uint32_t nowMs,
+                              uint32_t timeoutMs) {
+  return locked && (uint32_t)(nowMs - startedMs) < timeoutMs;
+}
+
+// Forget stale failures with unsigned subtraction across millis() rollover.
 inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
-                                  uint32_t lastFailMs) {
+                                  uint32_t lastFailMs,
+                                  uint32_t timeoutMs = 60000UL) {
   if (failures == 0) return 0;
-  return (uint32_t)(nowMs - lastFailMs) > AUTH_DECAY_MS ? 0 : failures;
+  return (uint32_t)(nowMs - lastFailMs) > timeoutMs ? 0 : failures;
 }
 
 }  // namespace laundry
@@ -144,6 +137,7 @@ inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
 #endif
 #if DATALOG_ENABLED
 #include "health/datalog.h"
+#include "health/feedback.h"
 #endif
 #if OTA_ENABLED
 #include <Update.h>
@@ -179,7 +173,17 @@ class NetServer {
 #if DATALOG_ENABLED
   void setDataLog(DataLog* dl) { log_ = dl; }
 #endif
-  void setPrefs(Preferences* p) { prefs_ = p; }
+  void setPrefs(Preferences* p) {
+    prefs_ = p;
+    if (!prefs_) return;
+    const uint32_t stored = prefs_->getUInt(
+        "sec_min", SECURITY_TIMEOUT_DEFAULT_MINUTES);
+    authTimeoutMinutes_ =
+        stored >= SECURITY_TIMEOUT_MIN_MINUTES &&
+                stored <= SECURITY_TIMEOUT_MAX_MINUTES
+            ? (uint8_t)stored
+            : SECURITY_TIMEOUT_DEFAULT_MINUTES;
+  }
   void setBatteryPct(int pct) { batteryPct_ = pct; }
   void setPowerStatus(bool externalPower, bool gaugeOk) {
     externalPower_ = externalPower;
@@ -276,9 +280,9 @@ class NetServer {
     conf.servercert_len = strlen(pem) + 1;
     conf.prvtkey_pem = (const uint8_t*)key;
     conf.prvtkey_len = strlen(key) + 1;
-    // Feature-enabled builds register up to 14 endpoints. /api/burst.csv is
-    // the final slot; running at the limit makes the next route silently 404.
-    conf.httpd.max_uri_handlers = 14;
+    // Feature-enabled builds register up to 16 endpoints. Keep this at the
+    // actual route count; esp_http_server otherwise silently drops the last one.
+    conf.httpd.max_uri_handlers = 16;
     conf.httpd.stack_size = 10240;  // TLS handshake needs the room
     conf.httpd.lru_purge_enable = true;
 
@@ -296,6 +300,7 @@ class NetServer {
     reg("/api/status", HTTP_GET, hStatus);
     reg("/api/csr", HTTP_GET, hCsr);
     reg("/api/cert", HTTP_POST, hCertificate);
+    reg("/api/security", HTTP_POST, hSecurityTimeout);
     // Settings WRITES over the LAN. Same writer as the portal; see settings_api.h.
     reg("/api/save", HTTP_POST, hSave);
     reg("/api/diag.txt", HTTP_GET, hDiag);
@@ -305,6 +310,7 @@ class NetServer {
 #endif
 #if DATALOG_ENABLED
     reg("/api/log.csv", HTTP_GET, hLogCsv);
+    reg("/api/feedback", HTTP_POST, hFeedback);
 #endif
 #if OTA_ENABLED
     reg("/api/update", HTTP_POST, hUpdate);
@@ -335,9 +341,6 @@ class NetServer {
       windowOpen_ = false;
       stop();
     }
-    // Roll the nonce periodically so a captured exchange has a limited life.
-    // Clients simply re-authenticate; browsers do this without prompting.
-    if (handle_ && (uint32_t)(nowMs - nonceMs_) > 300000UL) newNonce();
   }
 
  private:
@@ -372,15 +375,35 @@ class NetServer {
   // ---- authentication ----------------------------------------------------
 
   // Returns true if the request carried valid credentials. Otherwise it has
-  // already sent the 401 challenge and the caller must return immediately.
+  // already sent its authentication response and the caller must return.
   static bool authOk(httpd_req_t* req) {
     NetServer* self = (NetServer*)req->user_ctx;
     char hdr[512];
+    const uint32_t now = millis();
+    const uint32_t timeoutMs = securityTimeoutMs(self->authTimeoutMinutes_);
+    if ((uint32_t)(now - self->nonceMs_) >= timeoutMs) self->newNonce();
     const esp_err_t got =
         httpd_req_get_hdr_value_str(req, "Authorization", hdr, sizeof(hdr));
-    const uint32_t now = millis();
+    if (authLockoutActive(self->authLocked_, self->authLockoutStartedMs_, now,
+                          timeoutMs)) {
+      const uint32_t remainingMs =
+          timeoutMs - (uint32_t)(now - self->authLockoutStartedMs_);
+      char retryAfter[12];
+      snprintf(retryAfter, sizeof(retryAfter), "%lu",
+               (unsigned long)((remainingMs + 999UL) / 1000UL));
+      httpd_resp_set_status(req, "429 Too Many Requests");
+      httpd_resp_set_hdr(req, "Retry-After", retryAfter);
+      httpd_resp_set_type(req, "text/plain");
+      httpd_resp_sendstr(req, "sign-in locked after three failed attempts");
+      return false;
+    }
+    if (self->authLocked_) {
+      self->authLocked_ = false;
+      self->authFails_ = 0;
+    }
     self->authFails_ =
-        authDecayFailures(self->authFails_, now, self->lastAuthFailMs_);
+        authDecayFailures(self->authFails_, now, self->lastAuthFailMs_,
+                          timeoutMs);
 
     if (got == ESP_OK) {
       const char* method = (req->method == HTTP_POST) ? "POST" : "GET";
@@ -389,14 +412,32 @@ class NetServer {
         self->authFails_ = 0;
         return true;
       }
+      char suppliedNonce[48];
+      if (authParam(hdr, "nonce", suppliedNonce, sizeof(suppliedNonce)) &&
+          strcmp(suppliedNonce, self->nonce_) != 0) {
+        self->challenge(req, true);
+        return false;
+      }
       ++self->authFails_;
       self->lastAuthFailMs_ = now;
       const uint32_t wait = authThrottleMs(self->authFails_);
-      // The log line is the point. A burst of these is how the owner finds out
-      // somebody is trying, and there is nowhere else that would surface it.
-      Serial.printf("[net] auth FAILED (%lu consecutive), delaying %lu ms\n",
-                    (unsigned long)self->authFails_, (unsigned long)wait);
+      Serial.printf("[net] auth FAILED (%lu consecutive)\n",
+                    (unsigned long)self->authFails_);
       if (wait) delay(wait);
+      if (self->authFails_ >= AUTH_LOCKOUT_THRESHOLD) {
+        self->authLocked_ = true;
+        self->authLockoutStartedMs_ = millis();
+        Serial.printf("[net] sign-in locked for %u minutes\n",
+                      self->authTimeoutMinutes_);
+        char retryAfter[12];
+        snprintf(retryAfter, sizeof(retryAfter), "%lu",
+                 (unsigned long)self->authTimeoutMinutes_ * 60UL);
+        httpd_resp_set_status(req, "429 Too Many Requests");
+        httpd_resp_set_hdr(req, "Retry-After", retryAfter);
+        httpd_resp_set_type(req, "text/plain");
+        httpd_resp_sendstr(req, "sign-in locked after three failed attempts");
+        return false;
+      }
     }
     self->challenge(req);
     return false;
@@ -506,11 +547,11 @@ class NetServer {
   //      so it is the "you did not sign in" screen. It was the bare string
   //      "Authentication required", which reads like a server error rather than
   //      a recoverable step.
-  void challenge(httpd_req_t* req) {
+  void challenge(httpd_req_t* req, bool stale = false) {
     char wa[192];
     snprintf(wa, sizeof(wa),
-             "Digest realm=\"%s\", qop=\"auth\", nonce=\"%s\", opaque=\"%s\"",
-             realm_, nonce_, deviceId());
+             "Digest realm=\"%s\", qop=\"auth\", nonce=\"%s\", opaque=\"%s\"%s",
+             realm_, nonce_, deviceId(), stale ? ", stale=true" : "");
     httpd_resp_set_status(req, "401 Unauthorized");
     httpd_resp_set_hdr(req, "WWW-Authenticate", wa);
     httpd_resp_set_type(req, "text/html");
@@ -675,12 +716,14 @@ class NetServer {
       // Settings controls. The page had none until 27 Sep 2026 -- see the
       // fieldset below for why that was wrong.
       "label{display:block;font-size:12px;color:var(--m);margin:10px 0 3px}"
-      "input[type=text],select{width:100%%;font:inherit;font-size:14px;"
+      "input[type=text],input[type=number],select{width:100%%;font:inherit;font-size:14px;"
       "padding:9px 10px;border:1px solid var(--l);border-radius:8px;"
       "background:var(--bg);color:var(--fg);box-sizing:border-box}"
-      "input[type=text]:focus-visible,select:focus-visible{outline:3px solid "
+      "input[type=text]:focus-visible,input[type=number]:focus-visible,"
+      "select:focus-visible{outline:3px solid "
       "#284561;outline-offset:1px}"
       "@media(prefers-color-scheme:dark){input[type=text]:focus-visible,"
+      "input[type=number]:focus-visible,"
       "select:focus-visible{outline-color:#00d2d3}}"
       // Checkbox rows read as content, not as field labels, so they override the
       // muted small-caps styling the plain label rule applies.
@@ -728,8 +771,12 @@ class NetServer {
       "<fieldset><legend>Live</legend><div class=live>"
       "<div class=stat><b>Vibration now</b><span id=rms>%s</span></div>"
       "<div class=stat><b>Trigger level</b><span id=thr>%s</span></div>"
-      "<div class=stat><b>Temperature (&deg;C)</b><span id=ambtemp>Unavailable</span></div>"
+      "<div class=stat><b>Temperature (&deg;<span id=ambientunit>C</span>)</b>"
+      "<span id=ambtemp>Unavailable</span></div>"
       "<div class=stat><b>Humidity (%%RH)</b><span id=ambhum>Unavailable</span></div></div>"
+      "<label for=tempunit>Temperature unit</label>"
+      "<select id=tempunit><option value=C>Celsius</option>"
+      "<option value=F>Fahrenheit</option></select>"
       "<p class=h>Ambient values are from the SHT40; unavailable means no valid reading has been captured.</p>"
       "<div class=bar><i id=barfill></i></div>"
       "<p class=h>Status: <span class=pill id=state>%s</span> "
@@ -749,6 +796,18 @@ class NetServer {
       self->log_ ? (unsigned long)self->log_->writtenCount() : 0UL);
 #else
       0UL);
+#endif
+
+#if DATALOG_ENABLED
+    put(
+      "<fieldset><legend>Cycle feedback</legend>"
+      "<p class=h>Label the latest logged cycle (<span id=fseq>none</span>).</p>"
+      "<button type=button data-feedback=false_alarm>False alarm</button>"
+      "<button type=button data-feedback=confirmed>Looks right</button>"
+      "<button type=button data-feedback=fault_found>Fault found</button>"
+      "<button type=button data-feedback=missed>Missed load</button>"
+      "<p class=h id=fbmsg>Feedback improves the detector; it does not change settings.</p>"
+      "</fieldset>");
 #endif
 
     char cleared[40];
@@ -779,6 +838,14 @@ class NetServer {
 
     put(
       "<section id=security hidden><fieldset><legend>HTTPS certificate</legend>"
+      "<fieldset><legend>Access protection</legend>"
+      "<label for=sectimeout>Challenge and failed-login timeout (minutes)</label>"
+      "<input type=number id=sectimeout min=1 max=60 step=1 value=%u>"
+      "<button type=button id=secSave>Save timeout</button>"
+      "<p class=h>Digest challenges renew after this interval. Three failed sign-ins "
+      "lock access for the same duration. Browser-saved passwords may still "
+      "reauthenticate automatically; a device restart clears the lockout.</p>"
+      "<p class=h id=secmsg></p></fieldset>"
       "<p class=h>This device uses its own self-signed certificate for HTTPS. "
       "On your first visit, compare the full SHA-256 fingerprint below with "
       "the certificate shown by your browser before continuing.</p>"
@@ -807,7 +874,8 @@ class NetServer {
       "<p class=h id=cim>The device restarts after a successful install.</p>"
       "</fieldset>"
       "</fieldset></section>",
-      self->cert_ ? self->cert_->fingerprint() : "?");
+      self->cert_ ? self->cert_->fingerprint() : "?",
+      (unsigned)self->authTimeoutMinutes_);
 
     put(
       //
@@ -938,7 +1006,10 @@ class NetServer {
     put(
       "</div><script>"
       "function E(i){return document.getElementById(i)}"
-      "var statusData=null;"
+      "var statusData=null,tempUnit='C';"
+      "try{tempUnit=localStorage.getItem('laundryTempUnit')==='F'?'F':'C'}catch(e){}"
+      "function formatTemp(c){var n=Number(c);"
+      "if(tempUnit==='F')n=n*9/5+32;return n.toFixed(2)}"
       "document.querySelectorAll('[data-tab]').forEach(function(t){"
       "t.onclick=function(){var id=this.getAttribute('data-tab');"
       "document.querySelectorAll('[role=tab]').forEach(function(x){"
@@ -951,7 +1022,7 @@ class NetServer {
       "E('rms').textContent=d.rms===null?'n/a':Number(d.rms).toFixed(3);"
       "E('thr').textContent=Number(d.threshold).toFixed(3);"
       "var ambientValid=d.ambient_valid&&d.ambient_temp_c!==null&&d.humidity_pct!==null;"
-      "E('ambtemp').textContent=ambientValid?Number(d.ambient_temp_c).toFixed(2):'Unavailable';"
+      "E('ambtemp').textContent=ambientValid?formatTemp(d.ambient_temp_c):'Unavailable';"
       "E('ambhum').textContent=ambientValid?Number(d.humidity_pct).toFixed(2):'Unavailable';"
       "var p=d.rms!==null&&d.threshold>0?"
       "Math.min(100,Number(d.rms)/(Number(d.threshold)*3)*100):0;"
@@ -962,13 +1033,36 @@ class NetServer {
       "'· still for '+d.quiet_for+'s':'';"
       "E('pwr').textContent=d.power_source||'Unknown';"
       "E('sig').textContent=d.rssi+' dBm';E('rec').textContent=d.records;"
+      "if(E('fseq')){E('fseq').textContent=d.latest_seq===null?'none':d.latest_seq;"
+      "document.querySelectorAll('[data-feedback]').forEach(function(b){"
+      "b.disabled=d.latest_seq===null})}"
       "}).catch(function(){E('state').textContent='Unavailable';"
       "E('ambtemp').textContent='Unavailable';E('ambhum').textContent='Unavailable';"
       "E('quiet').textContent='Could not refresh live status'})}"
       "poll();setInterval(poll,3000);"
+      "E('tempunit').value=tempUnit;E('ambientunit').textContent=tempUnit;"
+      "E('tempunit').onchange=function(){tempUnit=this.value;"
+      "E('ambientunit').textContent=tempUnit;"
+      "try{localStorage.setItem('laundryTempUnit',tempUnit)}catch(e){}"
+      "if(statusData&&statusData.ambient_valid)"
+      "E('ambtemp').textContent=formatTemp(statusData.ambient_temp_c);};"
       "E('rawbtn').onclick=function(e){e.preventDefault();var r=E('raw');"
       "r.hidden=!r.hidden;if(!r.hidden)r.textContent=statusData?"
       "JSON.stringify(statusData,null,2):'Loading status…'};");
+#if DATALOG_ENABLED
+    put(
+      "document.querySelectorAll('[data-feedback]').forEach(function(b){"
+      "b.onclick=function(){if(!statusData||statusData.latest_seq===null)return;"
+      "var seq=statusData.latest_seq,tag=b.getAttribute('data-feedback'),"
+      "msg=E('fbmsg');document.querySelectorAll('[data-feedback]').forEach(function(x){x.disabled=true});"
+      "msg.textContent='Saving feedback…';"
+      "fetch('/api/feedback?seq='+encodeURIComponent(seq)+'&tag='+encodeURIComponent(tag),"
+      "{method:'POST'}).then(function(r){if(!r.ok)throw Error('save failed');return r.json()})"
+      ".then(function(){msg.textContent='Feedback saved for cycle '+seq+'.'})"
+      ".catch(function(){msg.textContent='Could not save feedback; refresh and retry.'})"
+      ".finally(function(){document.querySelectorAll('[data-feedback]').forEach(function(x){"
+      "x.disabled=!statusData||statusData.latest_seq===null})})}});");
+#endif
     put(
       "E('cr').onclick=function(){var h=E('fqdn').value.trim(),m=E('crm'),s=this;"
       "if(!h){m.textContent='Enter the DNS name used to open this device.';return}"
@@ -988,7 +1082,16 @@ class NetServer {
       "return r.text().then(function(t){if(!r.ok)throw Error(t||'install failed');"
       "return t})}).then(function(t){m.textContent=t})"
       ".catch(function(e){m.textContent='Connection closed during install. If the "
-      "device restarted, reload in 10 seconds; otherwise: '+e.message})};");
+      "device restarted, reload in 10 seconds; otherwise: '+e.message})};"
+      "E('secSave').onclick=function(){var n=E('sectimeout'),m=E('secmsg'),s=this,"
+      "v=Number(n.value);if(v<1||v>60||v%%1){m.textContent='Enter a whole number from 1 to 60.';return}"
+      "s.disabled=true;m.textContent='Saving…';"
+      "fetch('/api/security?minutes='+encodeURIComponent(n.value),{method:'POST'})"
+      ".then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)"
+      "throw Error(d.err||'save failed');return d})})"
+      ".then(function(d){m.textContent='Saved. Both settings use '+d.minutes+' minutes.'})"
+      ".catch(function(e){m.textContent='Could not save timeout: '+e.message})"
+      ".finally(function(){s.disabled=false})};");
     put(
       // The stored quiet window may not be one of the four offered -- the API
       // accepts anything from 60 to 1200 -- and select.value on a missing option
@@ -1298,6 +1401,12 @@ class NetServer {
     // Built by laundry::buildStatusJson so this and the AP portal cannot drift.
     // See status.h for why each field is in there.
     char body[1024];
+    char latestSeq[16] = "null";
+#if DATALOG_ENABLED
+    uint32_t seq = 0;
+    if (self->log_ && self->log_->latestSequence(seq))
+      snprintf(latestSeq, sizeof(latestSeq), "%u", (unsigned)seq);
+#endif
     laundry::buildStatusJson(
         body, sizeof(body), self->batteryPct_, self->externalPower_,
         self->gaugeOk_,
@@ -1309,7 +1418,7 @@ class NetServer {
         self->cert_ ? self->cert_->fingerprint() : "",
         self->rms_, laundry::stateName(self->state_),
         (unsigned)self->quiet_, self->ambientValid_,
-        self->ambientTempCentiC_, self->humidityCentiPct_);
+        self->ambientTempCentiC_, self->humidityCentiPct_, latestSeq);
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, body);
   }
@@ -1342,6 +1451,46 @@ class NetServer {
       out += (*p == '+') ? ' ' : *p;
     }
     return out;
+  }
+
+  static esp_err_t hSecurityTimeout(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    if (!self->prefs_) {
+      httpd_resp_set_status(req, "500 Internal Server Error");
+      return httpd_resp_sendstr(req, "{\"ok\":false,\"err\":\"no store\"}");
+    }
+
+    char query[64];
+    const size_t queryLen = httpd_req_get_url_query_len(req);
+    if (req->content_len != 0 || queryLen == 0 ||
+        queryLen >= sizeof(query) ||
+        httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                          "expected minutes query parameter");
+      return ESP_OK;
+    }
+
+    const String value = queryArg(req, "minutes", query);
+    uint8_t minutes = 0;
+    if (!parseSecurityTimeoutMinutes(value.c_str(), minutes)) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                          "minutes must be between 1 and 60");
+      return ESP_OK;
+    }
+    if (self->prefs_->putUInt("sec_min", minutes) != sizeof(uint32_t)) {
+      httpd_resp_set_status(req, "500 Internal Server Error");
+      return httpd_resp_sendstr(req,
+                                "{\"ok\":false,\"err\":\"save failed\"}");
+    }
+
+    self->authTimeoutMinutes_ = minutes;
+    self->nonceMs_ = millis();
+    char body[48];
+    snprintf(body, sizeof(body), "{\"ok\":true,\"minutes\":%u}",
+             (unsigned)minutes);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, body);
   }
 
   static esp_err_t hSave(httpd_req_t* req) {
@@ -1383,6 +1532,41 @@ class NetServer {
   }
 
 #if DATALOG_ENABLED
+  static esp_err_t hFeedback(httpd_req_t* req) {
+    if (!authOk(req)) return ESP_OK;
+    NetServer* self = (NetServer*)req->user_ctx;
+    if (!self->log_ || !self->log_->ready()) {
+      httpd_resp_set_status(req, "503 Service Unavailable");
+      httpd_resp_sendstr(req, "logging unavailable");
+      return ESP_OK;
+    }
+
+    char query[128];
+    if (req->content_len != 0 ||
+        httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "expected seq and tag query");
+      return ESP_OK;
+    }
+    const String seq = queryArg(req, "seq", query);
+    const String tag = queryArg(req, "tag", query);
+    char payload[64];
+    const int n = snprintf(payload, sizeof(payload), "%s:%s",
+                           seq.c_str(), tag.c_str());
+    uint32_t target = 0;
+    uint16_t flags = 0;
+    if (n < 0 || (size_t)n >= sizeof(payload) ||
+        !parseFeedbackPayload(payload, (size_t)n, target, flags)) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "invalid feedback");
+      return ESP_OK;
+    }
+    if (!self->log_->markBySeq(target, flags)) {
+      httpd_resp_set_status(req, "409 Conflict");
+      httpd_resp_sendstr(req, "cycle not available");
+      return ESP_OK;
+    }
+    return httpd_resp_sendstr(req, "{\"ok\":true}");
+  }
+
   static esp_err_t hLogCsv(httpd_req_t* req) {
     if (!authOk(req)) return ESP_OK;
     NetServer* self = (NetServer*)req->user_ctx;
@@ -1511,6 +1695,9 @@ class NetServer {
   uint32_t nonceMs_ = 0;
   uint32_t authFails_ = 0;
   uint32_t lastAuthFailMs_ = 0;
+  uint32_t authLockoutStartedMs_ = 0;
+  uint8_t authTimeoutMinutes_ = SECURITY_TIMEOUT_DEFAULT_MINUTES;
+  bool authLocked_ = false;
   char nonce_[33] = {0};
   char realm_[40] = {0};
 };

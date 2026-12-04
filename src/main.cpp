@@ -40,6 +40,7 @@
 #endif
 #if DATALOG_ENABLED
 #include "health/datalog.h"
+#include "health/feedback.h"
 #endif
 #include <Preferences.h>
 
@@ -316,11 +317,12 @@ static void serviceAmbientWhileRunning(laundry::State state) {
 // Forward declarations (some helpers are used before their definitions).
 static void mqttPublish(const char* topic, const char* value, bool retain);
 static void pushNotification(const char* title, const char* body,
-                             const char* priority, const char* tags);
+                             const char* priority, const char* tags,
+                             const char* actions = nullptr);
 static void onCycleStarted();
 static void onCycleFinished(uint32_t durationSec, float peakRms);
 #if DATALOG_ENABLED
-static void logCycle(uint32_t durationSec, float peakRms);
+static void logCycle(uint32_t durationSec, float peakRms, uint32_t seq);
 #endif
 static int batteryPercent();
 
@@ -371,7 +373,8 @@ static void updateLed(laundry::State state) {
 // Notifications
 // ---------------------------------------------------------------------------
 static void pushNotification(const char* title, const char* body,
-                             const char* priority, const char* tags) {
+                             const char* priority, const char* tags,
+                             const char* actions) {
 #if NTFY_ENABLED
   if (WiFi.status() != WL_CONNECTED) return;
   if (!laundry::settings.ntfyEnabled || !laundry::settings.ntfyTopic[0]) return;
@@ -404,13 +407,140 @@ static void pushNotification(const char* title, const char* body,
   http.addHeader("Title", title);
   http.addHeader("Priority", priority);
   http.addHeader("Tags", tags);
+  if (actions && actions[0]) http.addHeader("Actions", actions);
   const int code = http.POST((uint8_t*)body, strlen(body));
   laundry::dlogf("[ntfy] POST -> %d\n", code);
   http.end();
 #else
-  (void)title; (void)body; (void)priority; (void)tags;
+  (void)title; (void)body; (void)priority; (void)tags; (void)actions;
 #endif
 }
+
+#if DATALOG_ENABLED && NTFY_ENABLED
+static bool safeNtfyMessageId(const char* id) {
+  if (!id || !id[0] || strlen(id) > 32) return false;
+  for (const char* p = id; *p; ++p) {
+    if (!( (*p >= '0' && *p <= '9') || (*p >= 'a' && *p <= 'z') ||
+           (*p >= 'A' && *p <= 'Z') || *p == '_' || *p == '-')) return false;
+  }
+  return true;
+}
+
+static void applyNtfyFeedbackLine(const char* line, size_t length,
+                                  char* latestId, size_t idCapacity) {
+  char id[33], message[48];
+  if (!laundry::parseNtfyFeedbackLine(line, length, id, sizeof(id),
+                                      message, sizeof(message)) ||
+      !safeNtfyMessageId(id)) return;
+  if (strlen(id) >= idCapacity) return;
+  memcpy(latestId, id, strlen(id) + 1);
+
+  uint32_t seq = 0;
+  uint16_t flags = 0;
+  if (!laundry::parseFeedbackPayload(message, strlen(message), seq, flags)) {
+    laundry::dlogln("[ntfy] ignored malformed feedback payload");
+    return;
+  }
+  if (!dataLog.markBySeq(seq, flags)) {
+    laundry::dlogf("[ntfy] feedback for cycle %u was not in the log\n",
+                   (unsigned)seq);
+  } else {
+    laundry::dlogf("[ntfy] feedback applied to cycle %u\n", (unsigned)seq);
+  }
+}
+
+// One bounded, best-effort poll per Wi-Fi wake. The response is consumed as
+// bounded JSON Lines; neither an unexpectedly large cache response nor a slow
+// server can hold the detector or battery radio indefinitely.
+static void pollNtfyFeedback() {
+  if (WiFi.status() != WL_CONNECTED || !laundry::settings.ntfyEnabled ||
+      !laundry::settings.ntfyServer[0] ||
+      !laundry::validFeedbackTopic(laundry::settings.ntfyTopic))
+    return;
+
+  const String storedId = prefs.getString("fb_last", "");
+  char since[33] = {};
+  if (safeNtfyMessageId(storedId.c_str())) {
+    snprintf(since, sizeof(since), "%s", storedId.c_str());
+  }
+
+  char topic[80], url[256];
+  const int topicLength = snprintf(topic, sizeof(topic), "%s-fb",
+                                   laundry::settings.ntfyTopic);
+  if (topicLength < 0 || (size_t)topicLength >= sizeof(topic)) return;
+  char server[160];
+  const size_t serverLength = strlen(laundry::settings.ntfyServer);
+  const int serverLengthOut = snprintf(
+      server, sizeof(server), "%s%s", laundry::settings.ntfyServer,
+      laundry::settings.ntfyServer[serverLength - 1] == '/' ? "" : "/");
+  if (serverLengthOut < 0 || (size_t)serverLengthOut >= sizeof(server)) return;
+  const int urlLength = snprintf(url, sizeof(url), "%s%s/json?poll=1%s%s",
+                                 server, topic, since[0] ? "&since=" : "",
+                                 since);
+  if (urlLength < 0 || (size_t)urlLength >= sizeof(url)) {
+    laundry::dlogln("[ntfy] feedback poll URL is too long");
+    return;
+  }
+
+  WiFiClientSecure client;
+#if NTFY_ROOT_CA_SET
+  client.setCACert(NTFY_ROOT_CA);
+#else
+  client.setInsecure();
+#endif
+  HTTPClient http;
+  http.setTimeout(2500);
+  http.setReuse(false);
+  if (!http.begin(client, url)) {
+    laundry::dlogln("[ntfy] feedback poll begin failed");
+    return;
+  }
+
+  const int code = http.GET();
+  if (code != 200) {
+    laundry::dlogf("[ntfy] feedback poll -> %d\n", code);
+    http.end();
+    return;
+  }
+
+  Stream* stream = http.getStreamPtr();
+  char line[256];
+  size_t used = 0;
+  size_t consumed = 0;
+  char latestId[33] = {};
+  const uint32_t started = millis();
+  uint32_t lastDataMs = started;
+  bool oversized = false;
+  while (stream && millis() - started < 3000 && consumed < 4096) {
+    if (stream->available() <= 0) {
+      if (millis() - lastDataMs >= 200) break;
+      delay(5);
+      continue;
+    }
+    const int value = stream->read();
+    if (value < 0) continue;
+    lastDataMs = millis();
+    ++consumed;
+    if (value == '\n') {
+      if (used && !oversized) applyNtfyFeedbackLine(line, used, latestId,
+                                                    sizeof(latestId));
+      used = 0;
+      oversized = false;
+    } else if (value != '\r') {
+      if (used + 1 < sizeof(line)) line[used++] = (char)value;
+      else oversized = true;
+    }
+  }
+  if (used && !oversized && consumed < 4096)
+    applyNtfyFeedbackLine(line, used, latestId, sizeof(latestId));
+  http.end();
+
+  if (latestId[0] && strcmp(latestId, since) != 0 &&
+      prefs.putString("fb_last", latestId) == 0) {
+    laundry::dlogln("[ntfy] could not persist feedback cursor");
+  }
+}
+#endif
 
 // ---------------------------------------------------------------------------
 // MQTT
@@ -528,22 +658,14 @@ static void onMqttMessage(char* topic, byte* payload, unsigned int len) {
   }
 #if DATALOG_ENABLED
   else if (strcmp(topic, T_FEEDBACK) == 0) {
-    // Ground truth, and the only part of the dataset a machine cannot produce.
-    // Without labels you have a pile of numbers and no way to validate anything,
-    // so this is arguably the most valuable single byte in the record.
-    uint8_t bits = 0;
-    if (len > 0) {
-      char v[24] = {0};
-      memcpy(v, payload, len < sizeof(v) - 1 ? len : sizeof(v) - 1);
-      if (strstr(v, "false")) bits |= laundry::DL_FLAG_FALSE_ALARM;
-      else if (strstr(v, "missed")) bits |= laundry::DL_FLAG_MISSED;
-      else if (strstr(v, "fault")) bits |= laundry::DL_FLAG_FAULT_FOUND;
-      else if (strstr(v, "correct") || strstr(v, "confirm"))
-        bits |= laundry::DL_FLAG_CONFIRMED;
-    }
-    if (bits && dataLog.markLatest(bits)) {
+    uint32_t seq = 0;
+    uint16_t flags = 0;
+    if (laundry::parseFeedbackPayload((const char*)payload, len, seq, flags) &&
+        dataLog.markBySeq(seq, flags)) {
       laundry::dlogf("[log] feedback recorded on cycle %u (flags 0x%02x)\n",
-                    (unsigned)dataLog.writtenCount() - 1, bits);
+                    (unsigned)seq, flags);
+    } else {
+      laundry::dlogln("[log] rejected or expired feedback payload");
     }
     return;
   }
@@ -773,7 +895,8 @@ static void healthMaybeCaptureBurst(float windowRms, float threshold) {
 #endif
 }
 
-static void healthPublishFindings(const laundry::HealthMonitor::Report& rep) {
+static void healthPublishFindings(const laundry::HealthMonitor::Report& rep,
+                                  uint32_t cycleSeq) {
   char buf[24];
   snprintf(buf, sizeof(buf), "%u", (unsigned)rep.cyclesObserved);
   mqttPublish(T_CYCLES, buf, true);
@@ -831,7 +954,19 @@ static void healthPublishFindings(const laundry::HealthMonitor::Report& rep) {
       {
         char wt[56];
         snprintf(wt, sizeof(wt), "%s needs attention", laundry::settings.nodeName);
+#if DATALOG_ENABLED
+        char actions[320];
+        if (dataLog.ready() &&
+            laundry::buildFeedbackActions(laundry::settings.ntfyServer,
+                                          laundry::settings.ntfyTopic,
+                                          cycleSeq, actions, sizeof(actions))) {
+          pushNotification(wt, body, "high", "warning", actions);
+        } else {
+          pushNotification(wt, body, "high", "warning");
+        }
+#else
         pushNotification(wt, body, "high", "warning");
+#endif
       }
     }
 #endif
@@ -839,7 +974,8 @@ static void healthPublishFindings(const laundry::HealthMonitor::Report& rep) {
 }
 
 static void healthOnCycleFinished(uint32_t durationSec,
-                                  const CycleAmbientReading& ambient) {
+                                  const CycleAmbientReading& ambient,
+                                  uint32_t cycleSeq) {
   laundry::CycleFeatures cf;
   cf.durationSec = durationSec;
   cf.spinPeakRms = cycleSpinPeak;
@@ -864,7 +1000,7 @@ static void healthOnCycleFinished(uint32_t durationSec,
   if (!health) return;
 
   const laundry::HealthMonitor::Report rep = health->addCycle(cf);
-  healthPublishFindings(rep);
+  healthPublishFindings(rep, cycleSeq);
 
   // Carry the worst severity into the next logged record.
   //
@@ -1594,15 +1730,36 @@ static void batteryWake() {
   const bool reportGaugeDown = gaugeDown && !gaugeWarned;
   if (!gaugeDown && gaugeWarned) prefs.putUChar("gaugewarn", 0);  // recovered
 
+  bool feedbackPollDue = false;
+#if DATALOG_ENABLED && NTFY_ENABLED
+  if (laundry::settings.ntfyEnabled && laundry::settings.ntfyTopic[0] &&
+      laundry::settings.ntfyServer[0]) {
+    // Bound radio use to one idle feedback poll per 15 minutes. The virtual
+    // seconds counter is persisted in NVS as uint32_t; unsigned subtraction
+    // remains correct across its 136-year wrap interval.
+    const uint32_t nowSeconds =
+        static_cast<uint32_t>(laundry::rtc.virtualMs / 1000ULL);
+    const uint32_t lastPoll = prefs.getUInt("fb_poll", 0);
+    feedbackPollDue = lastPoll == 0 || nowSeconds - lastPoll >= 900;
+  }
+#endif
   const bool mustReport = (u.event != laundry::Event::None) || heartbeatDue ||
                           nagDue || fresh || proveNewImage || thermalAlarm ||
-                          reportGaugeDown;
+                          reportGaugeDown || feedbackPollDue;
 
   // Take the battery reading BEFORE the radio, while the cell is at rest. See
   // sampleBatteryAtRest() for the alert this got wrong.
   sampleBatteryAtRest();
 
   if (mustReport && bringUpNetwork(15000)) {
+#if DATALOG_ENABLED && NTFY_ENABLED
+    pollNtfyFeedback();
+    uint32_t pollStamp =
+        static_cast<uint32_t>(laundry::rtc.virtualMs / 1000ULL);
+    if (pollStamp == 0) pollStamp = 1;
+    if (prefs.putUInt("fb_poll", pollStamp) == 0)
+      laundry::dlogln("[ntfy] could not persist feedback poll time");
+#endif
     // Sent before anything else in this block. If the pack is cooking on a
     // charger, that outranks a load being finished.
     if (reportGaugeDown && laundry::settings.alertHealth) {
@@ -2838,7 +2995,7 @@ void setup() {
 #if DATALOG_ENABLED
 // Append one record and, if a broker is configured, publish the same numbers so a
 // site you own collects them without anyone visiting.
-static void logCycle(uint32_t durationSec, float peakRms) {
+static void logCycle(uint32_t durationSec, float peakRms, uint32_t seq) {
   laundry::CycleRecord r;
   memset(&r, 0, sizeof(r));
   const CycleAmbientReading ambient = averageCycleAmbient();
@@ -2913,7 +3070,7 @@ static void logCycle(uint32_t durationSec, float peakRms) {
                                lastHealthHighBand, lastHealthCentroid);
 #endif
 
-  if (!dataLog.append(r)) return;
+  if (!dataLog.append(r, seq)) return;
   laundry::dlogf("[log] cycle %u stored (%u of %u used)\n", (unsigned)r.seq,
                 (unsigned)dataLog.availableCount(),
                 (unsigned)dataLog.capacity());
@@ -2946,6 +3103,13 @@ static void onCycleStarted() {
 }
 
 static void onCycleFinished(uint32_t durationSec, float peakRms) {
+#if DATALOG_ENABLED || HEALTH_ENABLED
+#if DATALOG_ENABLED
+  const uint32_t cycleSeq = dataLog.nextSequence();
+#else
+  const uint32_t cycleSeq = 0;
+#endif
+#endif
   lastCycleMinutes = (durationSec + 30) / 60;
   laundry::dlogf("[cycle] FINISHED after %lus (%lu min), peak %.2f\n",
                 (unsigned long)durationSec, (unsigned long)lastCycleMinutes,
@@ -3000,11 +3164,11 @@ static void onCycleFinished(uint32_t durationSec, float peakRms) {
   // Swap these two and every exported row reports the PREVIOUS cycle's finding --
   // an off-by-one that nothing would flag, in data whose whole purpose is
   // correlating findings with the cycles that caused them.
-  healthOnCycleFinished(durationSec, averageCycleAmbient());
+  healthOnCycleFinished(durationSec, averageCycleAmbient(), cycleSeq);
 #endif
 
 #if DATALOG_ENABLED
-  logCycle(durationSec, peakRms);
+  logCycle(durationSec, peakRms, cycleSeq);
 #endif
   resetCycleAmbient();
 }
@@ -3107,6 +3271,20 @@ void loop() {
 #else
   ensureWifi();
   ensureMqtt();
+
+#if DATALOG_ENABLED && NTFY_ENABLED
+  // Poll while idle, not during a vibration cycle. One bounded request per
+  // minute keeps the cache cursor moving without introducing detector gaps.
+  if (detector->state() != laundry::State::Running &&
+      WiFi.status() == WL_CONNECTED) {
+    static uint32_t lastFeedbackPollMs = 0;
+    const uint32_t nowMs = millis();
+    if (nowMs - lastFeedbackPollMs >= 60000UL) {
+      lastFeedbackPollMs = nowMs;
+      pollNtfyFeedback();
+    }
+  }
+#endif
 
 #if NETSERVER_ENABLED
   // Only reachable in POWER_MODE 0, and that is not a limitation to work around.

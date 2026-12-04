@@ -24,6 +24,21 @@ Documentation-only changes do not need a firmware version bump. For this
 certificate and TLS release, the version is `1.21.0`: certificate installation is
 optional and existing device data is preserved.
 
+## Feedback labeling (1.24.0)
+
+Cycle feedback now targets a specific monotonically assigned log sequence via
+`markBySeq`, shared by MQTT, ntfy action buttons, and the authenticated LAN UI.
+Health-warning notifications offer only `false_alarm` and `confirmed`; they
+publish `<seq>:<tag>` to the derived `<ntfyTopic>-fb` topic, and battery wakes
+poll that topic with a persisted ntfy message cursor. Mode 0 polls while idle.
+The maintenance portal also exposes all four labels (`false_alarm`, `confirmed`,
+`fault_found`, `missed`) for the latest stored cycle. The alert remains before
+the log write, but both use the same predicted sequence. The record format is
+now `DATALOG_MAGIC` v3: feedback bits are stored active-low so delayed labels
+can be added using flash-safe 1-to-0 writes; v1/v2 records remain readable but
+cannot be relabeled in place without erasing their sector. No ntfy credentials
+are included in notification bodies or action headers.
+
 ## On-demand raw waveform dump (1.22.0)
 
 The authenticated LAN-only `GET /api/burst.csv` route captures one 1024-sample
@@ -123,6 +138,11 @@ to.
 
 ## HTTP and settings history
 
+- The LAN Security tab now stores a 1-60 minute Digest challenge renewal interval
+  and uses the same duration for a three-failure lockout. Digest renewal is not
+  a browser sign-out because browsers may silently reuse saved credentials; the
+  lockout is runtime-only and clears on restart. The two status pages use a
+  browser-local C/F display preference; sensor records and APIs remain Celsius.
 - On 27 Sep 2026, live vibration status was added after DW-01 ran through two complete dryer cycles while the status endpoint reported thresholds but not the actual machine signal. The portal's live view is calibration-oriented; the LAN endpoint makes live data reachable while an appliance-mounted unit is sealed.
 - `queryArg()` and `hSave()` were historically located inside `#if DATALOG_ENABLED`; `reg("/api/save")` was unconditional, so disabling the datalog could produce a compile failure for a missing `hSave()` even though settings writes are independent of logging.
 - The power-mode banner was added because development toggled `POWER_MODE` for RSSI, LAN access, and log collection. On 26 Sep 2026, three indistinguishable 1.2.0 binaries resulted from changing power mode without changing `FIRMWARE_VERSION`; the banner now reports the mode and preset.
