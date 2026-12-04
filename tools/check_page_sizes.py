@@ -405,7 +405,9 @@ def main():
                                  "id=history", "id=security", "id=upgrade",
                                  "data-tab=security", "SHA-256 fingerprint",
                                  "automatic renewal is not supported", "rawbtn",
-                                 "power_source", "setInterval(poll,3000)"))
+                                 "power_source", "setInterval(poll,3000)",
+                                 "id=ambtemp", "id=ambhum", "ambient_valid",
+                                 "ambient_temp_c", "humidity_pct"))
 
     # The 401 body. Rendered when a customer dismisses the browser's sign-in
     # dialog, so it is the only branded surface around an unstylable prompt.
@@ -432,7 +434,9 @@ def main():
         Strict().feed(inner)
     except Exception as e:
         FAILED.append(f"portal page does not parse: {e}")
-    for needle in ("certbox", "barfill", "id=\"fp\"", "mkW", "mkD", "function mark()"):
+    for needle in ("certbox", "barfill", "id=\"fp\"", "mkW", "mkD",
+                   "function mark()", "id=\"ambientTemp\"",
+                   "id=\"ambientHumidity\"", "ambient_valid"):
         if needle not in inner:
             FAILED.append(f"portal page is missing {needle!r}")
 

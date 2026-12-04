@@ -211,7 +211,10 @@ border-radius:6px;margin:0 0 8px}
 <div class="live">
   <div class="stat"><b>Vibration now</b><span id="rms">—</span></div>
   <div class="stat"><b>Trigger level</b><span id="thr">—</span></div>
+  <div class="stat"><b>Temperature (&deg;C)</b><span id="ambientTemp">Unavailable</span></div>
+  <div class="stat"><b>Humidity (%RH)</b><span id="ambientHumidity">Unavailable</span></div>
 </div>
+<p class="hint">Ambient values are from the SHT40; unavailable means no valid reading has been captured.</p>
 <div class="bar"><i id="barfill"></i></div>
 <p class="hint">Status: <span class="pill" id="state">—</span> <span id="quiet"></span></p>
 
@@ -384,6 +387,9 @@ var poll=setInterval(function(){
     $('did').textContent=d.id;
     $('rms').textContent=d.rms.toFixed(3);
     $('thr').textContent=d.thr.toFixed(3);
+    var ambientValid=d.ambient_valid&&d.ambient_temp_c!==null&&d.humidity_pct!==null;
+    $('ambientTemp').textContent=ambientValid?Number(d.ambient_temp_c).toFixed(2):'Unavailable';
+    $('ambientHumidity').textContent=ambientValid?Number(d.humidity_pct).toFixed(2):'Unavailable';
     var p=Math.min(100,d.thr>0?(d.rms/(d.thr*3))*100:0);
     $('barfill').style.width=p.toFixed(0)+'%';
     var st=$('state');st.textContent=d.state;
@@ -397,7 +403,10 @@ var poll=setInterval(function(){
     $('save').textContent='Save changes';
   }
   if(d.fp){$('certbox').style.display='block';$('fp').textContent=d.fp}
-  }).catch(function(){})
+  }).catch(function(){
+    $('ambientTemp').textContent='Unavailable';
+    $('ambientHumidity').textContent='Unavailable';
+  })
 },1000);
 
 fetch('/api/settings').then(function(r){return r.json()}).then(function(d){
