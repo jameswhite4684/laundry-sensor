@@ -2721,11 +2721,10 @@ void setup() {
   // like a runtime setting and does nothing is worse than no field: it invites
   // someone to "change" behaviour by setting it.
   //
-  // Kept rather than deleted because Settings is persisted as a struct blob and
-  // settingsLoad() rejects any layout whose SETTINGS_VERSION differs -- removing a
-  // field would bump the version and send every already-configured unit back
-  // through setup, losing its WiFi credentials. That is a real cost to pay for
-  // tidiness. Wiring it up costs nothing and makes the declaration true.
+  // Kept rather than deleted because Settings is persisted as a struct blob.
+  // Layout changes need an explicit migration to preserve already-configured
+  // units; unsupported versions still fall back to defaults. Wiring this field
+  // up costs nothing and makes the declaration true.
   //
   // 0 means "unset, use the duty-profile default", exactly as for the two above.
   if (laundry::settings.startConfirmSec > 0) {

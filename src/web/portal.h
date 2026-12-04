@@ -441,7 +441,7 @@ class Portal {
              "\"ntfy\":\"%s\",\"hasNtfy\":%s,"
              "\"mhost\":\"%s\",\"mqttEnabled\":%s,\"mport\":%u,\"muser\":\"%s\","
              "\"thr\":%.3f,\"quiet\":%u,\"aDone\":%s,\"aRemind\":%s,"
-             "\"aHealth\":%s}",
+             "\"aHealth\":%s,\"lockoutEnabled\":%s,\"lockoutMinutes\":%u}",
              settings.wifiSsid, settings.nodeName, settings.machineType,
              settings.dutyProfile, settings.ntfyTopic,
              settings.ntfyTopic[0] ? "true" : "false",
@@ -450,7 +450,9 @@ class Portal {
              settings.runThreshold, settings.quietSeconds,
              settings.alertCycleDone ? "true" : "false",
              settings.alertReminders ? "true" : "false",
-             settings.alertHealth ? "true" : "false");
+             settings.alertHealth ? "true" : "false",
+             settings.lockoutEnabled ? "true" : "false",
+             settings.lockoutMinutes);
     server_.send(200, "application/json", buf);
   }
 
@@ -634,6 +636,11 @@ class Portal {
     if (r == laundry::SaveResult::InvalidMqttState) {
       server_.send(200, "application/json",
                    "{\"ok\":false,\"err\":\"invalid MQTT setting\"}");
+      return;
+    }
+    if (r == laundry::SaveResult::InvalidSecuritySettings) {
+      server_.send(200, "application/json",
+                   "{\"ok\":false,\"err\":\"invalid lockout setting\"}");
       return;
     }
     if (r == laundry::SaveResult::StorageError) {

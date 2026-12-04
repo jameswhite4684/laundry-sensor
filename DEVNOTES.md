@@ -138,11 +138,14 @@ to.
 
 ## HTTP and settings history
 
-- The LAN Security tab now stores a 1-60 minute Digest challenge renewal interval
-  and uses the same duration for a three-failure lockout. Digest renewal is not
-  a browser sign-out because browsers may silently reuse saved credentials; the
-  lockout is runtime-only and clears on restart. The two status pages use a
-  browser-local C/F display preference; sensor records and APIs remain Celsius.
+- The LAN Security tab stores a 1-60 minute Digest challenge renewal interval
+  separately from the failed-login lockout duration. Digest renewal is not a
+  browser sign-out because browsers may silently reuse saved credentials; the
+  lockout state is runtime-only and clears on restart. The two status pages use
+  a browser-local C/F display preference; sensor records and APIs remain Celsius.
+- Firmware 1.25.0 adds configurable login lockout settings. Settings v2 records
+  migrate without losing existing values; lockout defaults to enabled for five
+  minutes, while disabling it retains the progressive authentication delay.
 - On 27 Sep 2026, live vibration status was added after DW-01 ran through two complete dryer cycles while the status endpoint reported thresholds but not the actual machine signal. The portal's live view is calibration-oriented; the LAN endpoint makes live data reachable while an appliance-mounted unit is sealed.
 - `queryArg()` and `hSave()` were historically located inside `#if DATALOG_ENABLED`; `reg("/api/save")` was unconditional, so disabling the datalog could produce a compile failure for a missing `hSave()` even though settings writes are independent of logging.
 - The power-mode banner was added because development toggled `POWER_MODE` for RSSI, LAN access, and log collection. On 26 Sep 2026, three indistinguishable 1.2.0 binaries resulted from changing power mode without changing `FIRMWARE_VERSION`; the banner now reports the mode and preset.

@@ -52,11 +52,18 @@ inline bool netServerShouldRun(bool onExternalPower, bool windowOpen,
   return (uint32_t)(nowMs - windowOpenedMs) < NETSERVER_WINDOW_MS;
 }
 
-// Failed-login lockout is deliberate defense in depth. It can also deny the
-// owner access, so the UI exposes its duration and three-attempt threshold.
-// The lockout is runtime-only; restarting the device clears it.
+// WHY NOT A LOCKOUT
+// ----------------------
+// A lockout hands an attacker a denial-of-service: three deliberate guesses
+// can block the owner from the LAN page. When lockout is disabled, progressive
+// delays still slow guesses, starting at 500 ms after the third failure and
+// capping at five seconds. The failure count expires after one quiet minute.
+// Lockout is enabled by default because it is an explicit user choice, but its
+// state is runtime-only and a restart clears it.
 static const uint32_t AUTH_LOCKOUT_THRESHOLD = 3;
 static const uint32_t AUTH_THROTTLE_STEP_MS = 500;
+static const uint32_t AUTH_THROTTLE_MAX_MS = 5000;
+static const uint32_t AUTH_DECAY_MS = 60000;
 static const uint8_t SECURITY_TIMEOUT_DEFAULT_MINUTES = 5;
 static const uint8_t SECURITY_TIMEOUT_MIN_MINUTES = 1;
 static const uint8_t SECURITY_TIMEOUT_MAX_MINUTES = 60;
@@ -80,7 +87,15 @@ inline bool parseSecurityTimeoutMinutes(const char* text, uint8_t& minutes) {
 
 inline uint32_t authThrottleMs(uint32_t consecutiveFailures) {
   if (consecutiveFailures < AUTH_LOCKOUT_THRESHOLD) return 0;
-  return AUTH_THROTTLE_STEP_MS;
+  const uint32_t over = consecutiveFailures - AUTH_LOCKOUT_THRESHOLD + 1;
+  if (over >= AUTH_THROTTLE_MAX_MS / AUTH_THROTTLE_STEP_MS)
+    return AUTH_THROTTLE_MAX_MS;
+  return over * AUTH_THROTTLE_STEP_MS;
+}
+
+inline bool authLockoutShouldStart(bool enabled,
+                                   uint32_t consecutiveFailures) {
+  return enabled && consecutiveFailures >= AUTH_LOCKOUT_THRESHOLD;
 }
 
 inline bool authLockoutActive(bool locked, uint32_t startedMs, uint32_t nowMs,
@@ -91,7 +106,7 @@ inline bool authLockoutActive(bool locked, uint32_t startedMs, uint32_t nowMs,
 // Forget stale failures with unsigned subtraction across millis() rollover.
 inline uint32_t authDecayFailures(uint32_t failures, uint32_t nowMs,
                                   uint32_t lastFailMs,
-                                  uint32_t timeoutMs = 60000UL) {
+                                  uint32_t timeoutMs = AUTH_DECAY_MS) {
   if (failures == 0) return 0;
   return (uint32_t)(nowMs - lastFailMs) > timeoutMs ? 0 : failures;
 }
@@ -380,14 +395,19 @@ class NetServer {
     NetServer* self = (NetServer*)req->user_ctx;
     char hdr[512];
     const uint32_t now = millis();
-    const uint32_t timeoutMs = securityTimeoutMs(self->authTimeoutMinutes_);
-    if ((uint32_t)(now - self->nonceMs_) >= timeoutMs) self->newNonce();
+    const uint32_t challengeTimeoutMs =
+        securityTimeoutMs(self->authTimeoutMinutes_);
+    const uint32_t lockoutTimeoutMs =
+        securityTimeoutMs(settings.lockoutMinutes);
+    if ((uint32_t)(now - self->nonceMs_) >= challengeTimeoutMs)
+      self->newNonce();
     const esp_err_t got =
         httpd_req_get_hdr_value_str(req, "Authorization", hdr, sizeof(hdr));
-    if (authLockoutActive(self->authLocked_, self->authLockoutStartedMs_, now,
-                          timeoutMs)) {
+    if (authLockoutActive(settings.lockoutEnabled && self->authLocked_,
+                          self->authLockoutStartedMs_, now,
+                          lockoutTimeoutMs)) {
       const uint32_t remainingMs =
-          timeoutMs - (uint32_t)(now - self->authLockoutStartedMs_);
+          lockoutTimeoutMs - (uint32_t)(now - self->authLockoutStartedMs_);
       char retryAfter[12];
       snprintf(retryAfter, sizeof(retryAfter), "%lu",
                (unsigned long)((remainingMs + 999UL) / 1000UL));
@@ -397,13 +417,16 @@ class NetServer {
       httpd_resp_sendstr(req, "sign-in locked after three failed attempts");
       return false;
     }
-    if (self->authLocked_) {
+    if (self->authLocked_ &&
+        !authLockoutActive(settings.lockoutEnabled,
+                           self->authLockoutStartedMs_, now,
+                           lockoutTimeoutMs)) {
       self->authLocked_ = false;
       self->authFails_ = 0;
     }
     self->authFails_ =
         authDecayFailures(self->authFails_, now, self->lastAuthFailMs_,
-                          timeoutMs);
+                          AUTH_DECAY_MS);
 
     if (got == ESP_OK) {
       const char* method = (req->method == HTTP_POST) ? "POST" : "GET";
@@ -424,14 +447,14 @@ class NetServer {
       Serial.printf("[net] auth FAILED (%lu consecutive)\n",
                     (unsigned long)self->authFails_);
       if (wait) delay(wait);
-      if (self->authFails_ >= AUTH_LOCKOUT_THRESHOLD) {
+      if (authLockoutShouldStart(settings.lockoutEnabled, self->authFails_)) {
         self->authLocked_ = true;
         self->authLockoutStartedMs_ = millis();
         Serial.printf("[net] sign-in locked for %u minutes\n",
-                      self->authTimeoutMinutes_);
+                      settings.lockoutMinutes);
         char retryAfter[12];
         snprintf(retryAfter, sizeof(retryAfter), "%lu",
-                 (unsigned long)self->authTimeoutMinutes_ * 60UL);
+                 (unsigned long)settings.lockoutMinutes * 60UL);
         httpd_resp_set_status(req, "429 Too Many Requests");
         httpd_resp_set_hdr(req, "Retry-After", retryAfter);
         httpd_resp_set_type(req, "text/plain");
@@ -839,13 +862,20 @@ class NetServer {
     put(
       "<section id=security hidden><fieldset><legend>HTTPS certificate</legend>"
       "<fieldset><legend>Access protection</legend>"
-      "<label for=sectimeout>Challenge and failed-login timeout (minutes)</label>"
+      "<label for=sectimeout>Digest challenge renewal interval (minutes)</label>"
       "<input type=number id=sectimeout min=1 max=60 step=1 value=%u>"
-      "<button type=button id=secSave>Save timeout</button>"
-      "<p class=h>Digest challenges renew after this interval. Three failed sign-ins "
-      "lock access for the same duration. Browser-saved passwords may still "
-      "reauthenticate automatically; a device restart clears the lockout.</p>"
-      "<p class=h id=secmsg></p></fieldset>"
+      "<button type=button id=secSave>Save challenge interval</button>"
+      "<p class=h>Browsers may prompt again when a challenge expires.</p>"
+      "<p class=h id=secmsg></p>"
+      "<fieldset><legend>Failed-login lockout</legend>"
+      "<label class=ck><input type=checkbox id=lockoutEnabled%s> "
+      "Lock access after three failed sign-ins</label>"
+      "<label for=lockoutMinutes>Lockout duration (minutes)</label>"
+      "<input type=number id=lockoutMinutes min=1 max=60 step=1 value=%u>"
+      "<button type=button id=lockoutSave>Save lockout settings</button>"
+      "<p class=h>When disabled, progressive delays still apply and grow to "
+      "five seconds. Lockout state clears when the device restarts.</p>"
+      "<p class=h id=lockoutMsg></p></fieldset></fieldset>"
       "<p class=h>This device uses its own self-signed certificate for HTTPS. "
       "On your first visit, compare the full SHA-256 fingerprint below with "
       "the certificate shown by your browser before continuing.</p>"
@@ -874,8 +904,10 @@ class NetServer {
       "<p class=h id=cim>The device restarts after a successful install.</p>"
       "</fieldset>"
       "</fieldset></section>",
-      self->cert_ ? self->cert_->fingerprint() : "?",
-      (unsigned)self->authTimeoutMinutes_);
+      (unsigned)self->authTimeoutMinutes_,
+      settings.lockoutEnabled ? " checked" : "",
+      (unsigned)settings.lockoutMinutes,
+      self->cert_ ? self->cert_->fingerprint() : "?");
 
     put(
       //
@@ -1089,8 +1121,21 @@ class NetServer {
       "fetch('/api/security?minutes='+encodeURIComponent(n.value),{method:'POST'})"
       ".then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)"
       "throw Error(d.err||'save failed');return d})})"
-      ".then(function(d){m.textContent='Saved. Both settings use '+d.minutes+' minutes.'})"
+      ".then(function(d){m.textContent='Digest challenge interval saved: '+d.minutes+' minutes.'})"
       ".catch(function(e){m.textContent='Could not save timeout: '+e.message})"
+      ".finally(function(){s.disabled=false})};"
+      "E('lockoutSave').onclick=function(){var n=E('lockoutMinutes'),"
+      "m=E('lockoutMsg'),s=this,v=Number(n.value),enabled=E('lockoutEnabled').checked?'1':'0';"
+      "if(v<1||v>60||v%%1){m.textContent='Enter a whole number from 1 to 60.';return}"
+      "s.disabled=true;m.textContent='Saving…';"
+      "fetch('/api/security?lockoutEnabled='+enabled+'&lockoutMinutes='+"
+      "encodeURIComponent(n.value),{method:'POST'})"
+      ".then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)"
+      "throw Error(d.err||'save failed');return d})})"
+      ".then(function(d){m.textContent=d.lockoutEnabled?"
+      "'Lockout enabled for '+d.lockoutMinutes+' minutes.':"
+      "'Lockout disabled; progressive delays remain active.'})"
+      ".catch(function(e){m.textContent='Could not save lockout settings: '+e.message})"
       ".finally(function(){s.disabled=false})};");
     put(
       // The stored quiet window may not be one of the four offered -- the API
@@ -1471,26 +1516,62 @@ class NetServer {
       return ESP_OK;
     }
 
-    const String value = queryArg(req, "minutes", query);
-    uint8_t minutes = 0;
-    if (!parseSecurityTimeoutMinutes(value.c_str(), minutes)) {
-      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
-                          "minutes must be between 1 and 60");
-      return ESP_OK;
-    }
-    if (self->prefs_->putUInt("sec_min", minutes) != sizeof(uint32_t)) {
-      httpd_resp_set_status(req, "500 Internal Server Error");
-      return httpd_resp_sendstr(req,
-                                "{\"ok\":false,\"err\":\"save failed\"}");
+    const String challengeValue = queryArg(req, "minutes", query);
+    const String lockoutEnabledValue = queryArg(req, "lockoutEnabled", query);
+    const String lockoutMinutesValue = queryArg(req, "lockoutMinutes", query);
+    if (challengeValue.length() > 0 && lockoutEnabledValue.length() == 0 &&
+        lockoutMinutesValue.length() == 0) {
+      uint8_t minutes = 0;
+      if (!parseSecurityTimeoutMinutes(challengeValue.c_str(), minutes)) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                            "minutes must be between 1 and 60");
+        return ESP_OK;
+      }
+      if (self->prefs_->putUInt("sec_min", minutes) != sizeof(uint32_t)) {
+        httpd_resp_set_status(req, "500 Internal Server Error");
+        return httpd_resp_sendstr(req,
+                                  "{\"ok\":false,\"err\":\"save failed\"}");
+      }
+
+      self->authTimeoutMinutes_ = minutes;
+      self->nonceMs_ = millis();
+      char body[48];
+      snprintf(body, sizeof(body), "{\"ok\":true,\"minutes\":%u}",
+               (unsigned)minutes);
+      httpd_resp_set_type(req, "application/json");
+      return httpd_resp_sendstr(req, body);
     }
 
-    self->authTimeoutMinutes_ = minutes;
-    self->nonceMs_ = millis();
-    char body[48];
-    snprintf(body, sizeof(body), "{\"ok\":true,\"minutes\":%u}",
-             (unsigned)minutes);
-    httpd_resp_set_type(req, "application/json");
-    return httpd_resp_sendstr(req, body);
+    if (challengeValue.length() == 0 && lockoutEnabledValue.length() > 0 &&
+        lockoutMinutesValue.length() > 0) {
+      uint8_t lockoutMinutes = 0;
+      if ((lockoutEnabledValue != "0" && lockoutEnabledValue != "1") ||
+          !parseLockoutMinutes(lockoutMinutesValue.c_str(), lockoutMinutes)) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                            "invalid lockout setting");
+        return ESP_OK;
+      }
+      const Settings previous = settings;
+      settings.lockoutEnabled = lockoutEnabledValue == "1";
+      settings.lockoutMinutes = lockoutMinutes;
+      if (!settingsSave(*self->prefs_)) {
+        settings = previous;
+        httpd_resp_set_status(req, "500 Internal Server Error");
+        return httpd_resp_sendstr(req,
+                                  "{\"ok\":false,\"err\":\"save failed\"}");
+      }
+      char body[72];
+      snprintf(body, sizeof(body),
+               "{\"ok\":true,\"lockoutEnabled\":%s,\"lockoutMinutes\":%u}",
+               settings.lockoutEnabled ? "true" : "false",
+               (unsigned)settings.lockoutMinutes);
+      httpd_resp_set_type(req, "application/json");
+      return httpd_resp_sendstr(req, body);
+    }
+
+    httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                        "expected challenge or lockout settings");
+    return ESP_OK;
   }
 
   static esp_err_t hSave(httpd_req_t* req) {
@@ -1522,6 +1603,11 @@ class NetServer {
     if (r == laundry::SaveResult::InvalidMqttState) {
       return httpd_resp_sendstr(req,
           "{\"ok\":false,\"err\":\"invalid MQTT setting\"}");
+    }
+    if (r == laundry::SaveResult::InvalidSecuritySettings) {
+      httpd_resp_set_status(req, "400 Bad Request");
+      return httpd_resp_sendstr(
+          req, "{\"ok\":false,\"err\":\"invalid lockout setting\"}");
     }
     if (r == laundry::SaveResult::StorageError) {
       httpd_resp_set_status(req, "500 Internal Server Error");

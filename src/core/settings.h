@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WiFi.h>
@@ -31,10 +32,13 @@
 namespace laundry {
 
 static const uint32_t SETTINGS_MAGIC = 0x4C534554;  // "LSET"
-// Bumped to 2 when the per-alert toggles were added. settingsLoad() rejects any
-// blob whose size or version does not match and falls back to defaults, so an
-// existing unit asks for a two-minute setup again rather than misreading fields.
-static const uint16_t SETTINGS_VERSION = 2;
+// Version 3 adds configurable login lockout settings and migrates version 2
+// records while preserving their existing configuration.
+static const uint16_t SETTINGS_VERSION = 3;
+static const uint16_t SETTINGS_VERSION_V2 = 2;
+static const uint8_t LOCKOUT_MINUTES_DEFAULT = 5;
+static const uint8_t LOCKOUT_MINUTES_MIN = 1;
+static const uint8_t LOCKOUT_MINUTES_MAX = 60;
 
 struct Settings {
   uint32_t magic;
@@ -80,9 +84,63 @@ struct Settings {
   // Set once the customer has pressed Save. Until then we open the portal on
   // every boot rather than sitting there looking broken.
   bool configured;
+
+  // --- web security ---
+  bool lockoutEnabled;
+  uint8_t lockoutMinutes;
 };
 
+// Exact persisted layout from settings version 2. Keep this compatibility
+// reader in sync with the old field order; the two new fields are appended to
+// Settings so the existing fields retain their offsets.
+struct SettingsV2 {
+  uint32_t magic;
+  uint16_t version;
+  char wifiSsid[33];
+  char wifiPass[64];
+  char nodeName[32];
+  uint8_t machineType;
+  bool ntfyEnabled;
+  char ntfyServer[64];
+  char ntfyTopic[48];
+  bool alertCycleDone;
+  bool alertReminders;
+  bool alertHealth;
+  bool mqttEnabled;
+  char mqttHost[48];
+  uint16_t mqttPort;
+  char mqttUser[32];
+  char mqttPass[48];
+  float runThreshold;
+  uint16_t quietSeconds;
+  uint16_t startConfirmSec;
+  uint8_t dutyProfile;
+  uint8_t nagIntervalMin;
+  uint8_t nagMaxRepeats;
+  bool healthEnabled;
+  bool configured;
+};
+
+static_assert(offsetof(Settings, configured) ==
+                  offsetof(SettingsV2, configured),
+              "settings v2 fields must retain their offsets");
+static_assert(sizeof(SettingsV2) <= sizeof(Settings),
+              "current settings must fit the v2 record");
+
 extern Settings settings;
+
+inline bool parseLockoutMinutes(const char* text, uint8_t& minutes) {
+  if (!text || !*text) return false;
+  uint32_t value = 0;
+  for (const char* p = text; *p; ++p) {
+    if (*p < '0' || *p > '9') return false;
+    value = value * 10 + (uint32_t)(*p - '0');
+    if (value > LOCKOUT_MINUTES_MAX) return false;
+  }
+  if (value < LOCKOUT_MINUTES_MIN) return false;
+  minutes = (uint8_t)value;
+  return true;
+}
 
 // Stable per-device id from the WiFi MAC, e.g. "a4c1382b7f90" -> "2b7f90".
 //
@@ -168,6 +226,8 @@ inline void settingsDefaults(Settings& s) {
   s.nagMaxRepeats = NAG_MAX_REPEATS;
   s.healthEnabled = HEALTH_ENABLED;
   s.configured = false;
+  s.lockoutEnabled = true;
+  s.lockoutMinutes = LOCKOUT_MINUTES_DEFAULT;
 }
 
 // Fill a buffer with a random ntfy topic. Anyone who knows a public ntfy topic
@@ -244,9 +304,26 @@ inline bool settingsLoad(Preferences& prefs) {
     settings = tmp;
     return true;
   }
-  // Missing, corrupt, or written by an older firmware with a different layout.
-  // Falling back to defaults is safer than trying to migrate a struct we cannot
-  // interpret; the customer redoes a two-minute setup instead of chasing ghosts.
+
+  SettingsV2 old;
+  const size_t oldSize = prefs.getBytes("settings", &old, sizeof(old));
+  if (oldSize == sizeof(old) && old.magic == SETTINGS_MAGIC &&
+      old.version == SETTINGS_VERSION_V2) {
+    settingsDefaults(settings);
+    memcpy(&settings, &old, sizeof(old));
+    settings.version = SETTINGS_VERSION;
+    settings.lockoutEnabled = true;
+    settings.lockoutMinutes = LOCKOUT_MINUTES_DEFAULT;
+    if (prefs.putBytes("settings", &settings, sizeof(settings)) ==
+        sizeof(settings)) {
+      return true;
+    }
+    settingsDefaults(settings);
+    return false;
+  }
+
+  // Missing, corrupt, or from an unsupported version. Do not reinterpret a
+  // different layout as current settings.
   settingsDefaults(settings);
   return false;
 }

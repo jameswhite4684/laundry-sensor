@@ -40,13 +40,23 @@ static void testFreeAttempts() {
 }
 
 static void testProgression() {
-  printf("Third failed sign-in starts lockout\n");
+  printf("Disabled lockout still applies progressive delay\n");
   ok(authThrottleMs(3) == 500, "third failure costs 500 ms");
-  ok(authThrottleMs(4) == 500, "the delay remains bounded");
+  ok(authThrottleMs(4) == 1000, "fourth failure costs 1000 ms");
+  ok(authThrottleMs(5) == 1500, "fifth failure costs 1500 ms");
+  ok(authThrottleMs(12) == AUTH_THROTTLE_MAX_MS, "delay reaches its cap");
+  ok(authThrottleMs(0xFFFFFFFF) == AUTH_THROTTLE_MAX_MS,
+     "delay stays capped without overflow");
+  ok(authThrottleMs(1000) <= AUTH_THROTTLE_MAX_MS,
+     "progressive delay remains bounded");
 }
 
 static void testLockout() {
-  printf("Configured lockout expires safely\n");
+  printf("Enabled lockout starts at three failures and expires\n");
+  ok(!authLockoutShouldStart(true, 1), "first failure does not lock");
+  ok(!authLockoutShouldStart(true, 2), "second failure does not lock");
+  ok(authLockoutShouldStart(true, 3), "third failure starts lockout");
+  ok(authLockoutShouldStart(true, 4), "additional failures still trigger lockout");
   const uint32_t duration = securityTimeoutMs(5);
   ok(!authLockoutActive(false, 100, 200, duration),
      "no lockout is active before the threshold");
@@ -60,6 +70,15 @@ static void testLockout() {
   ok(securityTimeoutMs(1) == 60000UL &&
          securityTimeoutMs(60) == 3600000UL,
      "configured bounds convert to the expected milliseconds");
+
+  printf("Disabled lockout never blocks sign-in\n");
+  bool neverLocks = true;
+  for (uint32_t failures = 0; failures < 100000; failures += 997) {
+    if (authLockoutShouldStart(false, failures)) neverLocks = false;
+  }
+  ok(neverLocks, "disabled lockout never enters a locked state");
+  ok(authThrottleMs(3) == 500 && authThrottleMs(12) == AUTH_THROTTLE_MAX_MS,
+     "disabled lockout still slows repeated attempts");
 }
 
 static void testTimeoutValidation() {
@@ -78,7 +97,7 @@ static void testTimeoutValidation() {
 
 static void testDecay() {
   printf("Failed-attempt counter ages out\n");
-  const uint32_t timeout = securityTimeoutMs(5);
+  const uint32_t timeout = AUTH_DECAY_MS;
   ok(authDecayFailures(0, 1000, 0) == 0, "zero stays zero");
   ok(authDecayFailures(5, 1000, 900) == 5, "recent failures are kept");
   ok(authDecayFailures(5, 1000 + timeout, 1000, timeout) == 5,
